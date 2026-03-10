@@ -1,49 +1,82 @@
 import Layout from "@/components/Layout";
 import StoryBar from "@/components/StoryBar";
 import BookCard from "@/components/BookCard";
+import { useState, useEffect } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { BookOpen } from "lucide-react";
+import { useAuth } from "@/hooks/use-auth";
+import { useNavigate } from "react-router-dom";
+import { Button } from "@/components/ui/button";
 
-const mockBooks = [
-  {
-    title: "Whispers of the Forgotten",
-    author: "Maya Chen",
-    authorAvatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100&h=100&fit=crop",
-    coverImage: "https://images.unsplash.com/photo-1544947950-fa07a98d237f?w=600&h=400&fit=crop",
-    excerpt: "In a world where memories could be traded like currency, Elara discovered she held the rarest one of all — the memory of a civilization that never existed...",
-    genre: "Fantasy",
-    likes: 2847,
-    comments: 342,
-  },
-  {
-    title: "Neon Horizons",
-    author: "James Wright",
-    authorAvatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&h=100&fit=crop",
-    coverImage: "https://images.unsplash.com/photo-1519681393784-d120267933ba?w=600&h=400&fit=crop",
-    excerpt: "The last human city floated above the clouds, powered by dreams harvested from sleeping children. Detective Kira had three days to find who was stealing them...",
-    genre: "Sci-Fi",
-    likes: 1923,
-    comments: 218,
-  },
-  {
-    title: "Letters to Yesterday",
-    author: "Luna Park",
-    authorAvatar: "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=100&h=100&fit=crop",
-    coverImage: "https://images.unsplash.com/photo-1516979187457-637abb4f9353?w=600&h=400&fit=crop",
-    excerpt: "She found the letters hidden in the walls of her grandmother's house — love letters addressed to someone who wouldn't be born for another fifty years...",
-    genre: "Romance",
-    likes: 4102,
-    comments: 567,
-  },
-];
+const Index = () => {
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const [books, setBooks] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
 
-const Index = () => (
-  <Layout>
-    <StoryBar />
-    <div className="px-4 space-y-4 pb-4">
-      {mockBooks.map((book, i) => (
-        <BookCard key={i} {...book} />
-      ))}
-    </div>
-  </Layout>
-);
+  useEffect(() => {
+    const fetchFeed = async () => {
+      const { data } = await supabase
+        .from("books")
+        .select("*, profiles:author_id(username, display_name, avatar_url)")
+        .eq("is_published", true)
+        .order("created_at", { ascending: false })
+        .limit(20);
+
+      if (data) setBooks(data);
+      setLoading(false);
+    };
+    fetchFeed();
+  }, []);
+
+  return (
+    <Layout>
+      <StoryBar />
+      <div className="px-4 space-y-4 pb-4">
+        {!user && (
+          <div className="bg-card border border-border rounded-xl p-6 text-center space-y-3">
+            <BookOpen className="w-10 h-10 mx-auto text-primary" />
+            <h3 className="font-display font-semibold text-lg">Welcome to StoryVerse</h3>
+            <p className="text-sm text-muted-foreground font-body">Sign in to write, read, and connect with writers</p>
+            <Button onClick={() => navigate("/auth")} className="gradient-primary border-0 text-primary-foreground font-body">
+              Get Started
+            </Button>
+          </div>
+        )}
+
+        {loading ? (
+          <div className="flex items-center justify-center py-20">
+            <BookOpen className="w-8 h-8 animate-pulse text-primary" />
+          </div>
+        ) : books.length === 0 ? (
+          <div className="text-center py-16 space-y-3">
+            <BookOpen className="w-12 h-12 mx-auto text-muted-foreground" />
+            <h3 className="font-display font-semibold text-lg">No stories yet</h3>
+            <p className="text-sm text-muted-foreground font-body">Be the first to publish a story!</p>
+            {user && (
+              <Button onClick={() => navigate("/write")} className="gradient-primary border-0 text-primary-foreground font-body">
+                Start Writing
+              </Button>
+            )}
+          </div>
+        ) : (
+          books.map((book) => (
+            <BookCard
+              key={book.id}
+              bookId={book.id}
+              title={book.title}
+              author={(book.profiles as any)?.display_name || (book.profiles as any)?.username || "Unknown"}
+              authorAvatar={(book.profiles as any)?.avatar_url || ""}
+              coverImage={book.cover_image_url || ""}
+              excerpt={book.description || ""}
+              genre={book.genre || "General"}
+              authorId={book.author_id}
+            />
+          ))
+        )}
+      </div>
+    </Layout>
+  );
+};
 
 export default Index;

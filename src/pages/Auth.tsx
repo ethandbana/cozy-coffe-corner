@@ -31,11 +31,11 @@ const Auth = () => {
           password,
           options: {
             data: { username, display_name: username },
-            emailRedirectTo: window.location.origin,
           },
         });
         if (error) throw error;
-        toast.success("Check your email to confirm your account!");
+        toast.success("Account created! You're now signed in.");
+        navigate("/");
       }
     } catch (err: any) {
       toast.error(err.message);
@@ -85,11 +85,7 @@ const Auth = () => {
               required
               minLength={6}
             />
-            <button
-              type="button"
-              onClick={() => setShowPassword(!showPassword)}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground"
-            >
+            <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground">
               {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
             </button>
           </div>
