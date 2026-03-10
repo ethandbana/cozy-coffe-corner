@@ -1,6 +1,6 @@
 import Layout from "@/components/Layout";
 import { Button } from "@/components/ui/button";
-import { Settings, Grid3X3, BookOpen, Heart, LogOut } from "lucide-react";
+import { Settings, Grid3X3, BookOpen, Heart, LogOut, Bookmark } from "lucide-react";
 import { useState, useEffect } from "react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/use-auth";
@@ -11,6 +11,7 @@ const tabs = [
   { icon: Grid3X3, label: "Published" },
   { icon: BookOpen, label: "Drafts" },
   { icon: Heart, label: "Liked" },
+  { icon: Bookmark, label: "Saved" },
 ];
 
 const Profile = () => {
@@ -19,6 +20,8 @@ const Profile = () => {
   const navigate = useNavigate();
   const [profile, setProfile] = useState<any>(null);
   const [books, setBooks] = useState<any[]>([]);
+  const [likedBooks, setLikedBooks] = useState<any[]>([]);
+  const [savedBooks, setSavedBooks] = useState<any[]>([]);
   const [stats, setStats] = useState({ books: 0, followers: 0, following: 0 });
 
   useEffect(() => {
@@ -29,6 +32,20 @@ const Profile = () => {
 
       const { data: booksData } = await supabase.from("books").select("*").eq("author_id", user.id);
       if (booksData) setBooks(booksData);
+
+      // Liked books
+      const { data: likes } = await supabase.from("likes").select("book_id").eq("user_id", user.id);
+      if (likes && likes.length > 0) {
+        const { data: lb } = await supabase.from("books").select("*").in("id", likes.map((l) => l.book_id));
+        if (lb) setLikedBooks(lb);
+      }
+
+      // Bookmarked books
+      const { data: bookmarks } = await supabase.from("bookmarks").select("book_id").eq("user_id", user.id);
+      if (bookmarks && bookmarks.length > 0) {
+        const { data: sb } = await supabase.from("books").select("*").in("id", bookmarks.map((b) => b.book_id));
+        if (sb) setSavedBooks(sb);
+      }
 
       const { count: followersCount } = await supabase.from("follows").select("*", { count: "exact", head: true }).eq("following_id", user.id);
       const { count: followingCount } = await supabase.from("follows").select("*", { count: "exact", head: true }).eq("follower_id", user.id);
@@ -58,11 +75,17 @@ const Profile = () => {
 
   const publishedBooks = books.filter((b) => b.is_published);
   const draftBooks = books.filter((b) => b.is_draft);
-  const currentBooks = activeTab === 0 ? publishedBooks : activeTab === 1 ? draftBooks : [];
+  const currentBooks = activeTab === 0 ? publishedBooks : activeTab === 1 ? draftBooks : activeTab === 2 ? likedBooks : savedBooks;
 
   return (
     <Layout>
       <div className="py-6">
+        {profile?.background_image_url && (
+          <div className="h-32 -mt-6 mb-4 overflow-hidden">
+            <img src={profile.background_image_url} alt="" className="w-full h-full object-cover" />
+          </div>
+        )}
+
         <div className="px-4 flex items-start gap-5">
           <div className="w-20 h-20 rounded-full gradient-primary p-0.5 shrink-0">
             {profile?.avatar_url ? (
@@ -100,7 +123,7 @@ const Profile = () => {
         </div>
 
         <div className="px-4 mt-4 flex gap-2">
-          <Button variant="outline" className="flex-1 font-body text-sm">Edit Profile</Button>
+          <Button variant="outline" className="flex-1 font-body text-sm" onClick={() => navigate("/settings")}>Edit Profile</Button>
           <Button variant="ghost" size="icon" className="rounded-full text-muted-foreground" onClick={async () => { await signOut(); navigate("/auth"); }}>
             <LogOut className="w-4 h-4" />
           </Button>
@@ -117,7 +140,7 @@ const Profile = () => {
               )}
             >
               <Icon className="w-4 h-4" />
-              {label}
+              <span className="hidden sm:inline">{label}</span>
             </button>
           ))}
         </div>
@@ -125,13 +148,16 @@ const Profile = () => {
         <div className="grid grid-cols-2 gap-2 p-4">
           {currentBooks.length === 0 ? (
             <div className="col-span-2 text-center py-12 text-muted-foreground font-body text-sm">
-              {activeTab === 0 ? "No published books yet" : "No drafts yet"}
+              {activeTab === 0 ? "No published books yet" : activeTab === 1 ? "No drafts yet" : activeTab === 2 ? "No liked books" : "No saved books"}
             </div>
           ) : (
             currentBooks.map((book) => (
               <button
                 key={book.id}
-                onClick={() => navigate(book.is_published ? `/read/${book.id}` : "/write")}
+                onClick={() => {
+                  if (activeTab === 1) navigate(`/write?book=${book.id}`);
+                  else navigate(`/read/${book.id}`);
+                }}
                 className="aspect-[3/4] rounded-lg overflow-hidden bg-secondary flex flex-col items-center justify-center p-4 hover:bg-secondary/80 transition-colors"
               >
                 {book.cover_image_url ? (
