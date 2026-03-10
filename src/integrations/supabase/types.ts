@@ -253,6 +253,8 @@ export type Database = {
           display_name: string | null
           favorite_genres: string[] | null
           id: string
+          is_online: boolean | null
+          last_seen: string | null
           updated_at: string
           username: string | null
         }
@@ -264,6 +266,8 @@ export type Database = {
           display_name?: string | null
           favorite_genres?: string[] | null
           id: string
+          is_online?: boolean | null
+          last_seen?: string | null
           updated_at?: string
           username?: string | null
         }
@@ -275,6 +279,8 @@ export type Database = {
           display_name?: string | null
           favorite_genres?: string[] | null
           id?: string
+          is_online?: boolean | null
+          last_seen?: string | null
           updated_at?: string
           username?: string | null
         }
