@@ -119,6 +119,7 @@ const Write = () => {
     );
   }
 
+  const saveBook = async (showToast = true) => {
     if (!user) return;
     setSaving(true);
     try {
