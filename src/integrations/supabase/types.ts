@@ -59,6 +59,7 @@ export type Database = {
           is_draft: boolean | null
           is_published: boolean | null
           page_color: string | null
+          tags: string[] | null
           theme: string | null
           title: string
           updated_at: string
@@ -75,6 +76,7 @@ export type Database = {
           is_draft?: boolean | null
           is_published?: boolean | null
           page_color?: string | null
+          tags?: string[] | null
           theme?: string | null
           title?: string
           updated_at?: string
@@ -91,6 +93,7 @@ export type Database = {
           is_draft?: boolean | null
           is_published?: boolean | null
           page_color?: string | null
+          tags?: string[] | null
           theme?: string | null
           title?: string
           updated_at?: string
@@ -241,6 +244,42 @@ export type Database = {
           is_read?: boolean | null
           receiver_id?: string
           sender_id?: string
+        }
+        Relationships: []
+      }
+      notifications: {
+        Row: {
+          body: string | null
+          created_at: string
+          from_user_id: string | null
+          id: string
+          is_read: boolean | null
+          link: string | null
+          title: string
+          type: string
+          user_id: string
+        }
+        Insert: {
+          body?: string | null
+          created_at?: string
+          from_user_id?: string | null
+          id?: string
+          is_read?: boolean | null
+          link?: string | null
+          title: string
+          type: string
+          user_id: string
+        }
+        Update: {
+          body?: string | null
+          created_at?: string
+          from_user_id?: string | null
+          id?: string
+          is_read?: boolean | null
+          link?: string | null
+          title?: string
+          type?: string
+          user_id?: string
         }
         Relationships: []
       }
