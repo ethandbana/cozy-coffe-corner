@@ -102,8 +102,23 @@ const Write = () => {
     const interval = setInterval(() => saveBook(false), 30000);
     return () => clearInterval(interval);
   }, [user, bookId, title, chapters]);
+  const execCommand = (command: string, value?: string) => {
+    document.execCommand(command, false, value);
+    editorRef.current?.focus();
+  };
 
-  const saveBook = async (showToast = true) => {
+  if (!user) {
+    return (
+      <Layout>
+        <div className="flex flex-col items-center justify-center py-20 gap-4">
+          <BookOpen className="w-12 h-12 text-muted-foreground" />
+          <p className="text-muted-foreground font-body">Sign in to start writing</p>
+          <Button onClick={() => navigate("/auth")} className="gradient-primary border-0 text-primary-foreground font-body">Sign In</Button>
+        </div>
+      </Layout>
+    );
+  }
+
     if (!user) return;
     setSaving(true);
     try {
