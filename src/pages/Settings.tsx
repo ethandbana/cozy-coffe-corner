@@ -1,19 +1,31 @@
 import Layout from "@/components/Layout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { ArrowLeft, Camera, X } from "lucide-react";
+import { ArrowLeft, Camera, Palette } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { useTheme, AppTheme } from "@/hooks/use-theme";
 
 const allGenres = ["Fantasy", "Romance", "Sci-Fi", "Mystery", "Horror", "Poetry", "Non-Fiction", "Young Adult", "Thriller", "Drama", "History", "Biography"];
+
+const themeOptions: { key: AppTheme; label: string; colors: string[] }[] = [
+  { key: "dark", label: "Dark", colors: ["#1a1a1a", "#e8813a", "#db4b72"] },
+  { key: "light", label: "Light", colors: ["#f5f0eb", "#e8813a", "#db4b72"] },
+  { key: "midnight", label: "Midnight", colors: ["#0f172a", "#6366f1", "#818cf8"] },
+  { key: "forest", label: "Forest", colors: ["#0f1f0f", "#22c55e", "#4ade80"] },
+  { key: "sunset", label: "Sunset", colors: ["#fef3e2", "#f97316", "#ef4444"] },
+  { key: "ocean", label: "Ocean", colors: ["#0c1929", "#0ea5e9", "#38bdf8"] },
+  { key: "rose", label: "Rosé", colors: ["#fdf2f8", "#ec4899", "#f472b6"] },
+];
 
 const Settings = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const { theme, setTheme } = useTheme();
   const [profile, setProfile] = useState<any>(null);
   const [displayName, setDisplayName] = useState("");
   const [username, setUsername] = useState("");
@@ -104,12 +116,12 @@ const Settings = () => {
 
   return (
     <Layout>
-      <div className="px-4 py-4 space-y-6">
+      <div className="px-4 py-4 space-y-6 max-w-2xl mx-auto">
         <div className="flex items-center gap-3">
           <button onClick={() => navigate(-1)} className="text-muted-foreground hover:text-foreground">
             <ArrowLeft className="w-5 h-5" />
           </button>
-          <h2 className="text-lg font-display font-semibold">Edit Profile</h2>
+          <h2 className="text-lg font-display font-semibold">Settings</h2>
         </div>
 
         {/* Background image */}
@@ -181,6 +193,32 @@ const Settings = () => {
                   )}
                 >
                   {g}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Theme Selection */}
+          <div>
+            <label className="text-xs font-body text-muted-foreground mb-2 flex items-center gap-1.5">
+              <Palette className="w-3.5 h-3.5" /> App Theme
+            </label>
+            <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
+              {themeOptions.map((t) => (
+                <button
+                  key={t.key}
+                  onClick={() => setTheme(t.key)}
+                  className={cn(
+                    "flex flex-col items-center gap-1.5 p-3 rounded-xl border-2 transition-all",
+                    theme === t.key ? "border-primary bg-primary/10" : "border-border bg-secondary hover:border-primary/30"
+                  )}
+                >
+                  <div className="flex gap-1">
+                    {t.colors.map((c, i) => (
+                      <div key={i} className="w-4 h-4 rounded-full" style={{ backgroundColor: c }} />
+                    ))}
+                  </div>
+                  <span className="text-[10px] font-body font-medium">{t.label}</span>
                 </button>
               ))}
             </div>
