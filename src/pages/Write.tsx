@@ -61,6 +61,14 @@ const Write = () => {
   const coverInputRef = useRef<HTMLInputElement>(null);
   const imageInsertRef = useRef<HTMLInputElement>(null);
 
+  const handleEditorInput = useCallback(() => {
+    if (editorRef.current) {
+      const updated = [...chapters];
+      updated[activeChapter] = { ...updated[activeChapter], content: editorRef.current.innerHTML };
+      setChapters(updated);
+    }
+  }, [activeChapter, chapters]);
+
   useEffect(() => {
     if (!editBookId || !user) return;
     const loadBook = async () => {
@@ -82,31 +90,6 @@ const Write = () => {
     };
     loadBook();
   }, [editBookId, user]);
-
-  if (!user) {
-    return (
-      <Layout>
-        <div className="flex flex-col items-center justify-center py-20 gap-4">
-          <BookOpen className="w-12 h-12 text-muted-foreground" />
-          <p className="text-muted-foreground font-body">Sign in to start writing</p>
-          <Button onClick={() => navigate("/auth")} className="gradient-primary border-0 text-primary-foreground font-body">Sign In</Button>
-        </div>
-      </Layout>
-    );
-  }
-
-  const execCommand = (command: string, value?: string) => {
-    document.execCommand(command, false, value);
-    editorRef.current?.focus();
-  };
-
-  const handleEditorInput = useCallback(() => {
-    if (editorRef.current) {
-      const updated = [...chapters];
-      updated[activeChapter] = { ...updated[activeChapter], content: editorRef.current.innerHTML };
-      setChapters(updated);
-    }
-  }, [activeChapter, chapters]);
 
   useEffect(() => {
     if (editorRef.current && chapters[activeChapter]) {
