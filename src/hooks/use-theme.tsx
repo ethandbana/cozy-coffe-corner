@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, createContext, useContext, ReactNode } from "react";
 
-export type AppTheme = "dark" | "light" | "midnight" | "forest" | "sunset" | "ocean" | "rose";
+export type AppTheme = "dark" | "light" | "midnight" | "forest" | "sunset" | "ocean" | "rose" | "zinator" | "cyberpunk" | "bloodred" | "ice" | "gold" | "transparent";
 
 interface ThemeContextType {
   theme: AppTheme;
@@ -16,7 +16,12 @@ const ThemeContext = createContext<ThemeContextType>({
   isDark: true,
 });
 
-const darkThemes: AppTheme[] = ["dark", "midnight", "forest", "ocean"];
+const darkThemes: AppTheme[] = ["dark", "midnight", "forest", "ocean", "zinator", "cyberpunk", "bloodred", "gold", "transparent"];
+
+const allThemeClasses = [
+  "dark", "theme-midnight", "theme-forest", "theme-sunset", "theme-ocean", "theme-rose",
+  "theme-zinator", "theme-cyberpunk", "theme-bloodred", "theme-ice", "theme-gold", "theme-transparent"
+];
 
 export const ThemeProvider = ({ children }: { children: ReactNode }) => {
   const [theme, setThemeState] = useState<AppTheme>(() => {
@@ -31,8 +36,7 @@ export const ThemeProvider = ({ children }: { children: ReactNode }) => {
 
   useEffect(() => {
     const root = document.documentElement;
-    // Remove all theme classes
-    root.classList.remove("dark", "theme-midnight", "theme-forest", "theme-sunset", "theme-ocean", "theme-rose");
+    root.classList.remove(...allThemeClasses);
 
     if (isDark) root.classList.add("dark");
     if (theme !== "dark" && theme !== "light") root.classList.add(`theme-${theme}`);

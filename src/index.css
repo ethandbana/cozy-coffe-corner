@@ -26,7 +26,6 @@
     --input: 30 15% 88%;
     --ring: 24 80% 50%;
     --radius: 0.75rem;
-
     --sidebar-background: 40 20% 96%;
     --sidebar-foreground: 20 20% 15%;
     --sidebar-primary: 24 80% 50%;
@@ -35,10 +34,8 @@
     --sidebar-accent-foreground: 20 20% 20%;
     --sidebar-border: 30 15% 88%;
     --sidebar-ring: 24 80% 50%;
-
     --nav-height: 4rem;
     --bottom-nav-height: 4.5rem;
-    
     --font-display: 'Playfair Display', serif;
     --font-body: 'Inter', sans-serif;
   }
@@ -63,7 +60,6 @@
     --border: 20 10% 18%;
     --input: 20 10% 18%;
     --ring: 24 80% 55%;
-
     --sidebar-background: 20 15% 8%;
     --sidebar-foreground: 40 15% 92%;
     --sidebar-primary: 24 80% 55%;
@@ -177,6 +173,132 @@
     --border: 330 25% 88%;
     --input: 330 25% 88%;
     --ring: 330 81% 60%;
+  }
+
+  /* Dark Zinator theme - deep black with neon green */
+  .theme-zinator.dark {
+    --background: 0 0% 4%;
+    --foreground: 120 100% 80%;
+    --card: 0 0% 7%;
+    --card-foreground: 120 80% 75%;
+    --popover: 0 0% 7%;
+    --popover-foreground: 120 80% 75%;
+    --primary: 120 100% 50%;
+    --primary-foreground: 0 0% 0%;
+    --secondary: 120 10% 12%;
+    --secondary-foreground: 120 60% 70%;
+    --muted: 120 10% 10%;
+    --muted-foreground: 120 20% 45%;
+    --accent: 150 100% 45%;
+    --accent-foreground: 0 0% 0%;
+    --border: 120 20% 15%;
+    --input: 120 20% 15%;
+    --ring: 120 100% 50%;
+  }
+
+  /* Cyberpunk theme - purple neon */
+  .theme-cyberpunk.dark {
+    --background: 270 30% 5%;
+    --foreground: 280 100% 90%;
+    --card: 270 30% 9%;
+    --card-foreground: 280 80% 88%;
+    --popover: 270 30% 9%;
+    --popover-foreground: 280 80% 88%;
+    --primary: 290 100% 65%;
+    --primary-foreground: 0 0% 0%;
+    --secondary: 270 20% 14%;
+    --secondary-foreground: 280 60% 80%;
+    --muted: 270 15% 12%;
+    --muted-foreground: 270 20% 50%;
+    --accent: 320 100% 60%;
+    --accent-foreground: 0 0% 100%;
+    --border: 270 25% 16%;
+    --input: 270 25% 16%;
+    --ring: 290 100% 65%;
+  }
+
+  /* Blood Red theme */
+  .theme-bloodred.dark {
+    --background: 0 40% 5%;
+    --foreground: 0 20% 90%;
+    --card: 0 35% 9%;
+    --card-foreground: 0 15% 88%;
+    --popover: 0 35% 9%;
+    --popover-foreground: 0 15% 88%;
+    --primary: 0 85% 50%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 0 25% 14%;
+    --secondary-foreground: 0 15% 80%;
+    --muted: 0 20% 12%;
+    --muted-foreground: 0 15% 50%;
+    --accent: 15 90% 55%;
+    --accent-foreground: 0 0% 100%;
+    --border: 0 25% 16%;
+    --input: 0 25% 16%;
+    --ring: 0 85% 50%;
+  }
+
+  /* Ice theme - cool blue-white */
+  .theme-ice {
+    --background: 200 60% 97%;
+    --foreground: 210 40% 12%;
+    --card: 200 50% 99%;
+    --card-foreground: 210 40% 12%;
+    --popover: 200 50% 99%;
+    --popover-foreground: 210 40% 12%;
+    --primary: 200 100% 50%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 200 30% 92%;
+    --secondary-foreground: 210 30% 20%;
+    --muted: 200 20% 94%;
+    --muted-foreground: 210 15% 45%;
+    --accent: 190 80% 45%;
+    --accent-foreground: 0 0% 100%;
+    --border: 200 30% 88%;
+    --input: 200 30% 88%;
+    --ring: 200 100% 50%;
+  }
+
+  /* Gold Luxury theme */
+  .theme-gold.dark {
+    --background: 40 20% 5%;
+    --foreground: 40 40% 90%;
+    --card: 40 20% 9%;
+    --card-foreground: 40 30% 88%;
+    --popover: 40 20% 9%;
+    --popover-foreground: 40 30% 88%;
+    --primary: 43 96% 56%;
+    --primary-foreground: 0 0% 0%;
+    --secondary: 40 15% 14%;
+    --secondary-foreground: 40 25% 80%;
+    --muted: 40 12% 12%;
+    --muted-foreground: 40 15% 50%;
+    --accent: 28 80% 55%;
+    --accent-foreground: 0 0% 0%;
+    --border: 40 20% 16%;
+    --input: 40 20% 16%;
+    --ring: 43 96% 56%;
+  }
+
+  /* Transparent/Glass theme */
+  .theme-transparent.dark {
+    --background: 220 20% 10%;
+    --foreground: 220 20% 95%;
+    --card: 220 20% 14%;
+    --card-foreground: 220 20% 95%;
+    --popover: 220 20% 14%;
+    --popover-foreground: 220 20% 95%;
+    --primary: 220 90% 60%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 220 15% 18%;
+    --secondary-foreground: 220 15% 85%;
+    --muted: 220 12% 16%;
+    --muted-foreground: 220 15% 50%;
+    --accent: 260 70% 60%;
+    --accent-foreground: 0 0% 100%;
+    --border: 220 15% 20%;
+    --input: 220 15% 20%;
+    --ring: 220 90% 60%;
   }
 }
 

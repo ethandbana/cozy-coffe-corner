@@ -36,28 +36,20 @@ const Index = () => {
         {!user && (
           <div className="bg-card border border-border rounded-xl p-6 text-center space-y-3">
             <BookOpen className="w-10 h-10 mx-auto text-primary" />
-            <h3 className="font-display font-semibold text-lg">Welcome to StoryVerse</h3>
-            <p className="text-sm text-muted-foreground font-body">Sign in to write, read, and connect with writers</p>
-            <Button onClick={() => navigate("/auth")} className="gradient-primary border-0 text-primary-foreground font-body">
-              Get Started
-            </Button>
+            <h3 className="font-display font-semibold text-lg">Welcome to Inkoria</h3>
+            <p className="text-sm text-muted-foreground font-body">Where stories become worlds. Sign in to write, read, and connect with writers.</p>
+            <Button onClick={() => navigate("/auth")} className="gradient-primary border-0 text-primary-foreground font-body">Get Started</Button>
           </div>
         )}
 
         {loading ? (
-          <div className="flex items-center justify-center py-20">
-            <BookOpen className="w-8 h-8 animate-pulse text-primary" />
-          </div>
+          <div className="flex items-center justify-center py-20"><BookOpen className="w-8 h-8 animate-pulse text-primary" /></div>
         ) : books.length === 0 ? (
           <div className="text-center py-16 space-y-3">
             <BookOpen className="w-12 h-12 mx-auto text-muted-foreground" />
             <h3 className="font-display font-semibold text-lg">No stories yet</h3>
             <p className="text-sm text-muted-foreground font-body">Be the first to publish a story!</p>
-            {user && (
-              <Button onClick={() => navigate("/write")} className="gradient-primary border-0 text-primary-foreground font-body">
-                Start Writing
-              </Button>
-            )}
+            {user && <Button onClick={() => navigate("/write")} className="gradient-primary border-0 text-primary-foreground font-body">Start Writing</Button>}
           </div>
         ) : (
           books.map((book) => (

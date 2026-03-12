@@ -6,11 +6,7 @@ import { useNavigate } from "react-router-dom";
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
 const TopBar = () => {
@@ -22,22 +18,13 @@ const TopBar = () => {
   useEffect(() => {
     if (!user) return;
     const fetchUnread = async () => {
-      const { count } = await supabase
-        .from("notifications")
-        .select("*", { count: "exact", head: true })
-        .eq("user_id", user.id)
-        .eq("is_read", false);
+      const { count } = await supabase.from("notifications").select("*", { count: "exact", head: true }).eq("user_id", user.id).eq("is_read", false);
       setUnreadCount(count || 0);
     };
     fetchUnread();
-
-    const channel = supabase
-      .channel("notif-count")
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "notifications", filter: `user_id=eq.${user.id}` }, () => {
-        fetchUnread();
-      })
+    const channel = supabase.channel("notif-count")
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "notifications", filter: `user_id=eq.${user.id}` }, () => fetchUnread())
       .subscribe();
-
     return () => { supabase.removeChannel(channel); };
   }, [user]);
 
@@ -45,7 +32,7 @@ const TopBar = () => {
     <header className="sticky top-0 z-40 glass-surface border-b border-border">
       <div className="flex items-center justify-between h-[var(--nav-height)] px-4 max-w-4xl mx-auto">
         <h1 className="text-xl font-display font-bold">
-          <span className="gradient-text">StoryVerse</span>
+          <span className="gradient-text">Inkoria</span>
         </h1>
         <div className="flex items-center gap-1">
           <Button variant="ghost" size="icon" onClick={toggleTheme} className="rounded-full">
@@ -61,29 +48,17 @@ const TopBar = () => {
           </Button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon" className="rounded-full">
-                <MoreVertical className="w-5 h-5" />
-              </Button>
+              <Button variant="ghost" size="icon" className="rounded-full"><MoreVertical className="w-5 h-5" /></Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-48">
-              <DropdownMenuItem onClick={() => navigate("/settings")} className="font-body text-sm">
-                Settings
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => navigate("/profile")} className="font-body text-sm">
-                My Profile
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => navigate("/notifications")} className="font-body text-sm">
-                Notifications {unreadCount > 0 && `(${unreadCount})`}
-              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => navigate("/settings")} className="font-body text-sm">Settings</DropdownMenuItem>
+              <DropdownMenuItem onClick={() => navigate("/profile")} className="font-body text-sm">My Profile</DropdownMenuItem>
+              <DropdownMenuItem onClick={() => navigate("/notifications")} className="font-body text-sm">Notifications {unreadCount > 0 && `(${unreadCount})`}</DropdownMenuItem>
               <DropdownMenuSeparator />
               {user ? (
-                <DropdownMenuItem onClick={async () => { await signOut(); navigate("/auth"); }} className="font-body text-sm text-destructive">
-                  Sign Out
-                </DropdownMenuItem>
+                <DropdownMenuItem onClick={async () => { await signOut(); navigate("/auth"); }} className="font-body text-sm text-destructive">Sign Out</DropdownMenuItem>
               ) : (
-                <DropdownMenuItem onClick={() => navigate("/auth")} className="font-body text-sm">
-                  Sign In
-                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => navigate("/auth")} className="font-body text-sm">Sign In</DropdownMenuItem>
               )}
             </DropdownMenuContent>
           </DropdownMenu>
