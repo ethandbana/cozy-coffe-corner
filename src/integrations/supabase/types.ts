@@ -226,6 +226,8 @@ export type Database = {
           created_at: string
           id: string
           is_read: boolean | null
+          media_type: string | null
+          media_url: string | null
           receiver_id: string
           sender_id: string
         }
@@ -234,6 +236,8 @@ export type Database = {
           created_at?: string
           id?: string
           is_read?: boolean | null
+          media_type?: string | null
+          media_url?: string | null
           receiver_id: string
           sender_id: string
         }
@@ -242,6 +246,8 @@ export type Database = {
           created_at?: string
           id?: string
           is_read?: boolean | null
+          media_type?: string | null
+          media_url?: string | null
           receiver_id?: string
           sender_id?: string
         }
@@ -324,6 +330,44 @@ export type Database = {
           username?: string | null
         }
         Relationships: []
+      }
+      statuses: {
+        Row: {
+          caption: string | null
+          created_at: string
+          expires_at: string
+          id: string
+          media_type: string
+          media_url: string
+          user_id: string
+        }
+        Insert: {
+          caption?: string | null
+          created_at?: string
+          expires_at?: string
+          id?: string
+          media_type?: string
+          media_url: string
+          user_id: string
+        }
+        Update: {
+          caption?: string | null
+          created_at?: string
+          expires_at?: string
+          id?: string
+          media_type?: string
+          media_url?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "statuses_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
     }
     Views: {
