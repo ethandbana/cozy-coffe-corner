@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { AuthProvider } from "@/hooks/use-auth";
 import { ThemeProvider } from "@/hooks/use-theme";
+import { ChatThemeProvider } from "@/contexts/ChatThemeContext";
 import { usePresence } from "@/hooks/use-presence";
 import Index from "./pages/Index";
 import Explore from "./pages/Explore";
@@ -45,11 +46,13 @@ const App = () => (
   <QueryClientProvider client={queryClient}>
     <AuthProvider>
       <ThemeProvider>
-        <TooltipProvider>
-          <Toaster />
-          <Sonner />
-          <AppContent />
-        </TooltipProvider>
+        <ChatThemeProvider>
+          <TooltipProvider>
+            <Toaster />
+            <Sonner />
+            <AppContent />
+          </TooltipProvider>
+        </ChatThemeProvider>
       </ThemeProvider>
     </AuthProvider>
   </QueryClientProvider>

@@ -2,12 +2,14 @@ import Layout from "@/components/Layout";
 import { Search, Send, ArrowLeft, Image, Paperclip, Camera, Smile } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { useNavigate } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
+import ChatThemeSelector from "@/components/ChatThemeSelector";
+import { useChatTheme } from "@/contexts/ChatThemeContext";
 
 interface Conversation {
   userId: string;
@@ -22,6 +24,7 @@ interface Conversation {
 const Messages = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const { getThemeVars } = useChatTheme();
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [activeChat, setActiveChat] = useState<string | null>(null);
   const [messages, setMessages] = useState<any[]>([]);
@@ -32,6 +35,14 @@ const Messages = () => {
   const mediaInputRef = useRef<HTMLInputElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
+
+  // Per-chat theme CSS variables
+  const chatVars = useMemo(() => {
+    if (!activeChat) return {};
+    return getThemeVars(activeChat);
+  }, [activeChat, getThemeVars]);
+
+  const hasChatTheme = Object.keys(chatVars).length > 0;
 
   useEffect(() => {
     if (!user) return;
@@ -148,12 +159,45 @@ const Messages = () => {
 
   if (activeChat && chatPartner) {
     const initial = (chatPartner.display_name || chatPartner.username || "?").charAt(0).toUpperCase();
+
+    // Build inline style from chat theme vars
+    const chatStyle: React.CSSProperties = {};
+    if (hasChatTheme) {
+      Object.entries(chatVars).forEach(([key, value]) => {
+        (chatStyle as any)[key] = value;
+      });
+    }
+
+    const bgStyle = hasChatTheme ? { backgroundColor: `hsl(${chatVars["--chat-bg"]})` } : {};
+    const headerBorderColor = hasChatTheme ? { borderColor: `hsl(${chatVars["--chat-border"]})` } : {};
+    const textColor = hasChatTheme ? { color: `hsl(${chatVars["--chat-text"]})` } : {};
+    const mutedColor = hasChatTheme ? { color: `hsl(${chatVars["--chat-muted"]})` } : {};
+
+    const getSentBubbleStyle = (): React.CSSProperties => {
+      if (!hasChatTheme) return {};
+      const val = chatVars["--chat-bubble-sent"];
+      if (val.startsWith("linear-gradient") || val.startsWith("none")) {
+        return val === "none" ? {} : { background: val, color: "white" };
+      }
+      return { backgroundColor: `hsl(${val})`, color: "white" };
+    };
+
+    const getRecvBubbleStyle = (): React.CSSProperties => {
+      if (!hasChatTheme) return {};
+      return {
+        backgroundColor: `hsl(${chatVars["--chat-bubble-recv"]})`,
+        color: `hsl(${chatVars["--chat-text"]})`,
+      };
+    };
+
     return (
       <Layout>
-        <div className="flex flex-col h-[calc(100vh-var(--nav-height)-var(--bottom-nav-height))]">
+        <div className="flex flex-col h-[calc(100vh-var(--nav-height)-var(--bottom-nav-height))]" style={bgStyle}>
           {/* Chat header */}
-          <div className="flex items-center gap-3 px-4 py-3 border-b border-border">
-            <button onClick={() => setActiveChat(null)} className="text-muted-foreground hover:text-foreground"><ArrowLeft className="w-5 h-5" /></button>
+          <div className="flex items-center gap-3 px-4 py-3 border-b border-border" style={{ ...headerBorderColor, ...bgStyle }}>
+            <button onClick={() => setActiveChat(null)} className="text-muted-foreground hover:text-foreground" style={mutedColor}>
+              <ArrowLeft className="w-5 h-5" />
+            </button>
             <div className="relative">
               {chatPartner.avatar_url ? (
                 <img src={chatPartner.avatar_url} alt="" className="w-9 h-9 rounded-full object-cover" />
@@ -162,56 +206,76 @@ const Messages = () => {
               )}
               {chatPartner.is_online && <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-green-500 border-2 border-background" />}
             </div>
-            <div className="flex-1">
+            <div className="flex-1" style={textColor}>
               <p className="text-sm font-semibold font-body">{chatPartner.display_name || chatPartner.username}</p>
-              <p className="text-[10px] text-muted-foreground font-body">{chatPartner.is_online ? "Online" : "Offline"}</p>
+              <p className="text-[10px] font-body" style={mutedColor}>{chatPartner.is_online ? "Online" : "Offline"}</p>
             </div>
+            <ChatThemeSelector chatId={activeChat} />
           </div>
 
           {/* Messages */}
           <div className="flex-1 overflow-y-auto p-4 space-y-3">
-            {messages.map((msg) => (
-              <div key={msg.id} className={cn("flex", msg.sender_id === user.id ? "justify-end" : "justify-start")}>
-                <div className={cn("max-w-[75%] rounded-2xl text-sm font-body overflow-hidden", msg.sender_id === user.id ? "gradient-primary text-primary-foreground rounded-br-md" : "bg-secondary text-secondary-foreground rounded-bl-md")}>
-                  {msg.media_url && msg.media_type === "image" && (
-                    <img src={msg.media_url} alt="" className="w-full max-w-[280px] rounded-t-2xl object-cover cursor-pointer" onClick={() => window.open(msg.media_url, "_blank")} />
-                  )}
-                  {msg.media_url && msg.media_type === "video" && (
-                    <video src={msg.media_url} controls className="w-full max-w-[280px] rounded-t-2xl" />
-                  )}
-                  {msg.media_url && msg.media_type === "file" && (
-                    <a href={msg.media_url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 px-4 py-2 hover:underline">
-                      <Paperclip className="w-4 h-4" /> Download file
-                    </a>
-                  )}
-                  <div className="px-4 py-2.5">
-                    <p>{msg.content}</p>
-                    <p className={cn("text-[9px] mt-1 opacity-70", msg.sender_id === user.id ? "text-primary-foreground" : "text-muted-foreground")}>
-                      {new Date(msg.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
-                    </p>
+            {messages.map((msg) => {
+              const isSent = msg.sender_id === user.id;
+              return (
+                <div key={msg.id} className={cn("flex", isSent ? "justify-end" : "justify-start")}>
+                  <div
+                    className={cn(
+                      "max-w-[75%] rounded-2xl text-sm font-body overflow-hidden",
+                      !hasChatTheme && (isSent ? "gradient-primary text-primary-foreground rounded-br-md" : "bg-secondary text-secondary-foreground rounded-bl-md"),
+                      hasChatTheme && (isSent ? "rounded-br-md" : "rounded-bl-md")
+                    )}
+                    style={isSent ? getSentBubbleStyle() : getRecvBubbleStyle()}
+                  >
+                    {msg.media_url && msg.media_type === "image" && (
+                      <img src={msg.media_url} alt="" className="w-full max-w-[280px] rounded-t-2xl object-cover cursor-pointer" onClick={() => window.open(msg.media_url, "_blank")} />
+                    )}
+                    {msg.media_url && msg.media_type === "video" && (
+                      <video src={msg.media_url} controls className="w-full max-w-[280px] rounded-t-2xl" />
+                    )}
+                    {msg.media_url && msg.media_type === "file" && (
+                      <a href={msg.media_url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 px-4 py-2 hover:underline">
+                        <Paperclip className="w-4 h-4" /> Download file
+                      </a>
+                    )}
+                    <div className="px-4 py-2.5">
+                      <p>{msg.content}</p>
+                      <p className={cn("text-[9px] mt-1 opacity-70", !hasChatTheme && (isSent ? "text-primary-foreground" : "text-muted-foreground"))}>
+                        {new Date(msg.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                      </p>
+                    </div>
                   </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
             <div ref={messagesEndRef} />
           </div>
 
           {/* Input with media options */}
-          <div className="p-3 border-t border-border">
+          <div className="p-3 border-t border-border" style={{ ...headerBorderColor, ...bgStyle }}>
             <div className="flex gap-1 mb-2">
               <Button variant="ghost" size="icon" className="rounded-full h-8 w-8" onClick={() => mediaInputRef.current?.click()}>
-                <Image className="w-4 h-4 text-muted-foreground" />
+                <Image className="w-4 h-4" style={mutedColor} />
               </Button>
               <Button variant="ghost" size="icon" className="rounded-full h-8 w-8" onClick={() => fileInputRef.current?.click()}>
-                <Paperclip className="w-4 h-4 text-muted-foreground" />
+                <Paperclip className="w-4 h-4" style={mutedColor} />
               </Button>
               <Button variant="ghost" size="icon" className="rounded-full h-8 w-8" onClick={() => cameraInputRef.current?.click()}>
-                <Camera className="w-4 h-4 text-muted-foreground" />
+                <Camera className="w-4 h-4" style={mutedColor} />
               </Button>
             </div>
             <div className="flex gap-2">
-              <Input value={newMessage} onChange={(e) => setNewMessage(e.target.value)} onKeyDown={(e) => e.key === "Enter" && sendMessage()} placeholder="Type a message..." className="bg-secondary border-0 font-body" />
-              <Button onClick={sendMessage} size="icon" className="gradient-primary border-0 text-primary-foreground shrink-0"><Send className="w-4 h-4" /></Button>
+              <Input
+                value={newMessage}
+                onChange={(e) => setNewMessage(e.target.value)}
+                onKeyDown={(e) => e.key === "Enter" && sendMessage()}
+                placeholder="Type a message..."
+                className="bg-secondary border-0 font-body"
+                style={hasChatTheme ? { backgroundColor: `hsl(${chatVars["--chat-bubble-recv"]})`, color: `hsl(${chatVars["--chat-text"]})` } : {}}
+              />
+              <Button onClick={sendMessage} size="icon" className="gradient-primary border-0 text-primary-foreground shrink-0">
+                <Send className="w-4 h-4" />
+              </Button>
             </div>
           </div>
           <input ref={mediaInputRef} type="file" accept="image/*,video/*" className="hidden" onChange={(e) => e.target.files?.[0] && sendMedia(e.target.files[0])} />
