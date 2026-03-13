@@ -49,7 +49,7 @@ const Index = () => {
             <BookOpen className="w-12 h-12 mx-auto text-muted-foreground" />
             <h3 className="font-display font-semibold text-lg">No stories yet</h3>
             <p className="text-sm text-muted-foreground font-body">Be the first to publish a story!</p>
-            {user && <Button onClick={() => navigate("/write")} className="gradient-primary border-0 text-primary-foreground font-body">Start Writing</Button>}
+            {user && <Button onClick={() => navigate("/write")} className="gradient-btn font-body">Start Writing</Button>}
           </div>
         ) : (
           books.map((book) => (
