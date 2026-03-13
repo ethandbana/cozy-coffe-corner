@@ -34,11 +34,11 @@ const Index = () => {
       <StoryBar />
       <div className="px-4 space-y-4 pb-4">
         {!user && (
-          <div className="bg-card border border-border rounded-xl p-6 text-center space-y-3">
+          <div className="glass-card p-6 text-center space-y-3">
             <BookOpen className="w-10 h-10 mx-auto text-primary" />
             <h3 className="font-display font-semibold text-lg">Welcome to Inkoria</h3>
             <p className="text-sm text-muted-foreground font-body">Where stories become worlds. Sign in to write, read, and connect with writers.</p>
-            <Button onClick={() => navigate("/auth")} className="gradient-primary border-0 text-primary-foreground font-body">Get Started</Button>
+            <Button onClick={() => navigate("/auth")} className="gradient-btn font-body">Get Started</Button>
           </div>
         )}
 
