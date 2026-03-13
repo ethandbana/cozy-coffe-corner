@@ -83,63 +83,69 @@ const BookCard = ({ bookId, title, author, authorAvatar, coverImage, excerpt, ge
   return (
     <motion.article
       className="feed-card"
-      initial={{ opacity: 0, y: 12 }}
+      initial={{ opacity: 0, y: 16 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.4 }}
+      transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+      whileHover={{ y: -2 }}
     >
-      <button onClick={() => navigate(`/user/${authorId}`)} className="flex items-center gap-3 p-4 w-full text-left">
-        {authorAvatar ? (
-          <img src={authorAvatar} alt={author} className="w-9 h-9 rounded-full object-cover" />
-        ) : (
-          <div className="w-9 h-9 rounded-full gradient-primary flex items-center justify-center text-sm font-bold text-primary-foreground">
-            {initial}
-          </div>
-        )}
+      {/* Author header */}
+      <button onClick={() => navigate(`/user/${authorId}`)} className="flex items-center gap-3 p-4 w-full text-left group">
+        <div className="avatar-ring">
+          {authorAvatar ? (
+            <img src={authorAvatar} alt={author} className="w-9 h-9 rounded-full object-cover border-2 border-background" />
+          ) : (
+            <div className="w-9 h-9 rounded-full bg-card flex items-center justify-center border-2 border-background">
+              <span className="text-sm font-bold gradient-text">{initial}</span>
+            </div>
+          )}
+        </div>
         <div className="flex-1 min-w-0">
-          <p className="text-sm font-semibold font-body truncate">{author}</p>
+          <p className="text-sm font-semibold font-body truncate group-hover:text-primary transition-colors">{author}</p>
           <p className="text-xs text-muted-foreground font-body">{genre}</p>
         </div>
       </button>
 
-      <button onClick={() => navigate(`/read/${bookId}`)} className="w-full">
+      {/* Cover */}
+      <button onClick={() => navigate(`/read/${bookId}`)} className="w-full group">
         {coverImage ? (
           <div className="relative aspect-[4/3] overflow-hidden">
-            <img src={coverImage} alt={title} className="w-full h-full object-cover" />
-            <div className="absolute inset-0 bg-gradient-to-t from-foreground/60 to-transparent" />
+            <img src={coverImage} alt={title} className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
+            <div className="absolute inset-0 bg-gradient-to-t from-foreground/70 via-foreground/20 to-transparent" />
             <div className="absolute bottom-4 left-4 right-4">
-              <h3 className="text-lg font-display font-bold text-primary-foreground leading-tight">{title}</h3>
+              <h3 className="text-lg font-display font-bold text-primary-foreground leading-tight drop-shadow-md">{title}</h3>
             </div>
           </div>
         ) : (
-          <div className="aspect-[4/3] bg-secondary flex flex-col items-center justify-center gap-3">
+          <div className="aspect-[4/3] bg-secondary/50 flex flex-col items-center justify-center gap-3 transition-colors group-hover:bg-secondary/70">
             <BookOpen className="w-12 h-12 text-muted-foreground" />
             <h3 className="text-lg font-display font-bold leading-tight px-4 text-center">{title}</h3>
           </div>
         )}
       </button>
 
+      {/* Actions */}
       <div className="flex items-center justify-between p-4">
-        <div className="flex items-center gap-4">
-          <button onClick={handleLike} className="flex items-center gap-1.5 group">
-            <Heart className={cn("w-5 h-5 transition-all", liked ? "fill-accent text-accent scale-110" : "text-muted-foreground group-hover:text-foreground")} />
+        <div className="flex items-center gap-5">
+          <motion.button onClick={handleLike} className="flex items-center gap-1.5 group" whileTap={{ scale: 0.85 }}>
+            <Heart className={cn("w-5 h-5 transition-all duration-200", liked ? "fill-accent text-accent scale-110" : "text-muted-foreground group-hover:text-accent")} />
             <span className="text-xs font-body text-muted-foreground">{likeCount}</span>
-          </button>
-          <button onClick={() => navigate(`/read/${bookId}`)} className="flex items-center gap-1.5 group">
-            <MessageCircle className="w-5 h-5 text-muted-foreground group-hover:text-foreground transition-colors" />
+          </motion.button>
+          <motion.button onClick={() => navigate(`/read/${bookId}`)} className="flex items-center gap-1.5 group" whileTap={{ scale: 0.9 }}>
+            <MessageCircle className="w-5 h-5 text-muted-foreground group-hover:text-primary transition-colors duration-200" />
             <span className="text-xs font-body text-muted-foreground">{commentCount}</span>
-          </button>
-          <button onClick={handleShare} className="group">
-            <Share2 className="w-5 h-5 text-muted-foreground group-hover:text-foreground transition-colors" />
-          </button>
+          </motion.button>
+          <motion.button onClick={handleShare} className="group" whileTap={{ scale: 0.9 }}>
+            <Share2 className="w-5 h-5 text-muted-foreground group-hover:text-primary transition-colors duration-200" />
+          </motion.button>
         </div>
-        <button onClick={handleBookmark}>
-          <Bookmark className={cn("w-5 h-5 transition-all", saved ? "fill-primary text-primary" : "text-muted-foreground hover:text-foreground")} />
-        </button>
+        <motion.button onClick={handleBookmark} whileTap={{ scale: 0.85 }}>
+          <Bookmark className={cn("w-5 h-5 transition-all duration-200", saved ? "fill-primary text-primary" : "text-muted-foreground hover:text-primary")} />
+        </motion.button>
       </div>
 
       {excerpt && (
         <div className="px-4 pb-4">
-          <p className="text-sm text-muted-foreground font-body line-clamp-2">{excerpt}</p>
+          <p className="text-sm text-muted-foreground font-body line-clamp-2 leading-relaxed">{excerpt}</p>
         </div>
       )}
     </motion.article>
