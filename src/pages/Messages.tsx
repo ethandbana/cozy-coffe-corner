@@ -242,7 +242,7 @@ const Messages = () => {
           <ChatHeader partner={chatPartner} chatId={activeChat} onBack={() => setActiveChat(null)} bgStyle={bgStyle} borderStyle={borderStyle} textStyle={textStyle} mutedStyle={mutedStyle} />
 
           {/* Messages */}
-          <div className="flex-1 overflow-y-auto p-4 space-y-3">
+          <div className="flex-1 overflow-y-auto p-4 space-y-3" style={{ fontSize: `${globalPrefs.fontSize}px` }}>
             {messages.map((msg) => (
               <ChatBubble key={msg.id} msg={msg} isSent={msg.sender_id === user.id} hasChatTheme={hasChatTheme} sentStyle={getSentBubbleStyle()} recvStyle={getRecvBubbleStyle()} />
             ))}
