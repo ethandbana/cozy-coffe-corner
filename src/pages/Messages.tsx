@@ -28,7 +28,7 @@ const Messages = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const { getThemeVars } = useChatTheme();
+  const { getThemeVars, globalPrefs } = useChatTheme();
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [activeChat, setActiveChat] = useState<string | null>(null);
   const [messages, setMessages] = useState<any[]>([]);
@@ -231,13 +231,18 @@ const Messages = () => {
 
     const inputStyle = hasChatTheme ? { backgroundColor: `hsl(${chatVars["--chat-bubble-recv"]})`, color: `hsl(${chatVars["--chat-text"]})` } : {};
 
+    const fontFamily = globalPrefs.fontKey === "playfair" ? "'Playfair Display', serif" : globalPrefs.fontKey === "mono" ? "'Courier New', monospace" : globalPrefs.fontKey === "system" ? "system-ui, sans-serif" : "'Inter', sans-serif";
+    const wallpaperStyle: React.CSSProperties = globalPrefs.customWallpaperUrl
+      ? { backgroundImage: `url(${globalPrefs.customWallpaperUrl})`, backgroundSize: "cover", backgroundPosition: "center" }
+      : {};
+
     return (
       <Layout>
-        <div className="flex flex-col h-[calc(100vh-var(--nav-height)-var(--bottom-nav-height))]" style={bgStyle}>
+        <div className="flex flex-col h-[calc(100vh-var(--nav-height)-var(--bottom-nav-height))]" style={{ ...bgStyle, fontFamily, ...wallpaperStyle }}>
           <ChatHeader partner={chatPartner} chatId={activeChat} onBack={() => setActiveChat(null)} bgStyle={bgStyle} borderStyle={borderStyle} textStyle={textStyle} mutedStyle={mutedStyle} />
 
           {/* Messages */}
-          <div className="flex-1 overflow-y-auto p-4 space-y-3">
+          <div className="flex-1 overflow-y-auto p-4 space-y-3" style={{ fontSize: `${globalPrefs.fontSize}px` }}>
             {messages.map((msg) => (
               <ChatBubble key={msg.id} msg={msg} isSent={msg.sender_id === user.id} hasChatTheme={hasChatTheme} sentStyle={getSentBubbleStyle()} recvStyle={getRecvBubbleStyle()} />
             ))}

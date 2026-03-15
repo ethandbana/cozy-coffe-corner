@@ -1,4 +1,6 @@
 import { createContext, useContext, useState, useEffect, ReactNode, useCallback } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/use-auth";
 
 export interface ChatThemeDefinition {
   key: string;
@@ -8,6 +10,22 @@ export interface ChatThemeDefinition {
   preview: string;
   vars: Record<string, string>;
 }
+
+export interface GlobalChatPrefs {
+  themeKey: string;
+  fontSize: number;
+  fontKey: string;
+  wallpaperKey: string;
+  customWallpaperUrl: string;
+}
+
+const defaultPrefs: GlobalChatPrefs = {
+  themeKey: "default",
+  fontSize: 14,
+  fontKey: "inter",
+  wallpaperKey: "none",
+  customWallpaperUrl: "",
+};
 
 // Chat-specific themes that override the global theme inside a conversation
 export const chatThemes: ChatThemeDefinition[] = [
@@ -172,21 +190,60 @@ export const chatThemes: ChatThemeDefinition[] = [
       "--chat-border": "30 25% 16%",
     },
   },
+  {
+    key: "neon",
+    label: "Neon Glow",
+    category: "chat",
+    colors: ["#0a0012", "#ff00ff", "#00ffff"],
+    preview: "Electric neon lights",
+    vars: {
+      "--chat-bg": "270 50% 4%",
+      "--chat-card": "270 40% 8%",
+      "--chat-bubble-sent": "linear-gradient(135deg, hsl(300, 100%, 50%), hsl(180, 100%, 50%))",
+      "--chat-bubble-recv": "270 30% 12%",
+      "--chat-accent": "300 100% 60%",
+      "--chat-text": "270 30% 92%",
+      "--chat-muted": "270 20% 50%",
+      "--chat-border": "270 25% 14%",
+    },
+  },
+  {
+    key: "dark-zinator",
+    label: "Dark Zinator",
+    category: "chat",
+    colors: ["#0a0a0a", "#00ff00", "#00cc66"],
+    preview: "Neon glass interface",
+    vars: {
+      "--chat-bg": "120 10% 3%",
+      "--chat-card": "120 15% 6%",
+      "--chat-bubble-sent": "linear-gradient(135deg, hsl(120, 100%, 40%), hsl(150, 80%, 35%))",
+      "--chat-bubble-recv": "120 10% 10%",
+      "--chat-accent": "120 100% 50%",
+      "--chat-text": "120 50% 85%",
+      "--chat-muted": "120 20% 40%",
+      "--chat-border": "120 15% 12%",
+    },
+  },
 ];
 
 interface ChatThemeContextType {
   getChatTheme: (chatId: string) => string;
   setChatTheme: (chatId: string, themeKey: string) => void;
   getThemeVars: (chatId: string) => Record<string, string>;
+  globalPrefs: GlobalChatPrefs;
+  setGlobalPrefs: (prefs: GlobalChatPrefs) => void;
 }
 
 const ChatThemeContext = createContext<ChatThemeContextType>({
   getChatTheme: () => "default",
   setChatTheme: () => {},
   getThemeVars: () => ({}),
+  globalPrefs: defaultPrefs,
+  setGlobalPrefs: () => {},
 });
 
 const STORAGE_KEY = "inkoria-chat-themes";
+const PREFS_KEY = "inkoria-chat-prefs";
 
 export const ChatThemeProvider = ({ children }: { children: ReactNode }) => {
   const [chatThemeMap, setChatThemeMap] = useState<Record<string, string>>(() => {
@@ -198,31 +255,63 @@ export const ChatThemeProvider = ({ children }: { children: ReactNode }) => {
     }
   });
 
+  const [globalPrefs, setGlobalPrefsState] = useState<GlobalChatPrefs>(() => {
+    try {
+      const saved = localStorage.getItem(PREFS_KEY);
+      return saved ? { ...defaultPrefs, ...JSON.parse(saved) } : defaultPrefs;
+    } catch {
+      return defaultPrefs;
+    }
+  });
+
+  // Load from DB on mount
+  useEffect(() => {
+    const loadFromDb = async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+      const { data } = await supabase.from("profiles").select("chat_theme_prefs").eq("id", user.id).single();
+      if (data?.chat_theme_prefs && typeof data.chat_theme_prefs === "object") {
+        const prefs = { ...defaultPrefs, ...(data.chat_theme_prefs as any) };
+        setGlobalPrefsState(prefs);
+        localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
+      }
+    };
+    loadFromDb();
+  }, []);
+
   useEffect(() => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(chatThemeMap));
   }, [chatThemeMap]);
 
-  const getChatTheme = useCallback((chatId: string) => chatThemeMap[chatId] || "default", [chatThemeMap]);
+  useEffect(() => {
+    localStorage.setItem(PREFS_KEY, JSON.stringify(globalPrefs));
+  }, [globalPrefs]);
+
+  const getChatTheme = useCallback((chatId: string) => chatThemeMap[chatId] || globalPrefs.themeKey || "default", [chatThemeMap, globalPrefs.themeKey]);
 
   const setChatTheme = useCallback((chatId: string, themeKey: string) => {
     setChatThemeMap((prev) => {
-      if (themeKey === "default") {
+      if (themeKey === "default" || themeKey === globalPrefs.themeKey) {
         const next = { ...prev };
         delete next[chatId];
         return next;
       }
       return { ...prev, [chatId]: themeKey };
     });
-  }, []);
+  }, [globalPrefs.themeKey]);
 
   const getThemeVars = useCallback((chatId: string) => {
-    const themeKey = chatThemeMap[chatId] || "default";
+    const themeKey = chatThemeMap[chatId] || globalPrefs.themeKey || "default";
     const theme = chatThemes.find((t) => t.key === themeKey);
     return theme?.vars || {};
-  }, [chatThemeMap]);
+  }, [chatThemeMap, globalPrefs.themeKey]);
+
+  const setGlobalPrefs = useCallback((prefs: GlobalChatPrefs) => {
+    setGlobalPrefsState(prefs);
+  }, []);
 
   return (
-    <ChatThemeContext.Provider value={{ getChatTheme, setChatTheme, getThemeVars }}>
+    <ChatThemeContext.Provider value={{ getChatTheme, setChatTheme, getThemeVars, globalPrefs, setGlobalPrefs }}>
       {children}
     </ChatThemeContext.Provider>
   );
