@@ -231,9 +231,14 @@ const Messages = () => {
 
     const inputStyle = hasChatTheme ? { backgroundColor: `hsl(${chatVars["--chat-bubble-recv"]})`, color: `hsl(${chatVars["--chat-text"]})` } : {};
 
+    const fontFamily = globalPrefs.fontKey === "playfair" ? "'Playfair Display', serif" : globalPrefs.fontKey === "mono" ? "'Courier New', monospace" : globalPrefs.fontKey === "system" ? "system-ui, sans-serif" : "'Inter', sans-serif";
+    const wallpaperStyle: React.CSSProperties = globalPrefs.customWallpaperUrl
+      ? { backgroundImage: `url(${globalPrefs.customWallpaperUrl})`, backgroundSize: "cover", backgroundPosition: "center" }
+      : {};
+
     return (
       <Layout>
-        <div className="flex flex-col h-[calc(100vh-var(--nav-height)-var(--bottom-nav-height))]" style={bgStyle}>
+        <div className="flex flex-col h-[calc(100vh-var(--nav-height)-var(--bottom-nav-height))]" style={{ ...bgStyle, fontFamily, ...wallpaperStyle }}>
           <ChatHeader partner={chatPartner} chatId={activeChat} onBack={() => setActiveChat(null)} bgStyle={bgStyle} borderStyle={borderStyle} textStyle={textStyle} mutedStyle={mutedStyle} />
 
           {/* Messages */}
