@@ -28,7 +28,7 @@ const Messages = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const { getThemeVars } = useChatTheme();
+  const { getThemeVars, globalPrefs } = useChatTheme();
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [activeChat, setActiveChat] = useState<string | null>(null);
   const [messages, setMessages] = useState<any[]>([]);
