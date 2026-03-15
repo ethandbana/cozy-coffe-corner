@@ -55,9 +55,7 @@ const UserProfile = () => {
 
   const handleMessage = async () => {
     if (!user) { navigate("/auth"); return; }
-    // Send an initial message to create conversation thread
-    navigate("/messages");
-    // We set the active chat by navigating - for now, users go to messages
+    navigate(`/messages?chat=${userId}`);
   };
 
   if (loading) {
