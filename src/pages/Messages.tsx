@@ -1,15 +1,18 @@
 import Layout from "@/components/Layout";
-import { Search, Send, ArrowLeft, Image, Paperclip, Camera, Smile } from "lucide-react";
+import { Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { useState, useEffect, useRef, useMemo } from "react";
+import { useState, useEffect, useRef, useMemo, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
-import { useNavigate } from "react-router-dom";
-import { cn } from "@/lib/utils";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
-import ChatThemeSelector from "@/components/ChatThemeSelector";
 import { useChatTheme } from "@/contexts/ChatThemeContext";
+import ChatHeader from "@/components/chat/ChatHeader";
+import ChatBubble from "@/components/chat/ChatBubble";
+import ChatInput from "@/components/chat/ChatInput";
+import ConversationItem from "@/components/chat/ConversationItem";
+import TypingIndicator from "@/components/chat/TypingIndicator";
 
 interface Conversation {
   userId: string;
@@ -24,25 +27,32 @@ interface Conversation {
 const Messages = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { getThemeVars } = useChatTheme();
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [activeChat, setActiveChat] = useState<string | null>(null);
   const [messages, setMessages] = useState<any[]>([]);
-  const [newMessage, setNewMessage] = useState("");
   const [chatPartner, setChatPartner] = useState<any>(null);
   const [search, setSearch] = useState("");
+  const [isPartnerTyping, setIsPartnerTyping] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
-  const mediaInputRef = useRef<HTMLInputElement>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const cameraInputRef = useRef<HTMLInputElement>(null);
+  const typingTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   // Per-chat theme CSS variables
   const chatVars = useMemo(() => {
     if (!activeChat) return {};
     return getThemeVars(activeChat);
   }, [activeChat, getThemeVars]);
-
   const hasChatTheme = Object.keys(chatVars).length > 0;
+
+  // Auto-open chat from URL param ?chat=userId
+  useEffect(() => {
+    const chatParam = searchParams.get("chat");
+    if (chatParam && user && !activeChat) {
+      openChat(chatParam);
+      setSearchParams({}, { replace: true });
+    }
+  }, [searchParams, user]);
 
   useEffect(() => {
     if (!user) return;
@@ -58,13 +68,35 @@ const Messages = () => {
           fetchConversations();
         }
       })
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "messages" }, (payload) => {
+        const msg = payload.new as any;
+        if (activeChat && (msg.sender_id === user.id || msg.receiver_id === user.id)) {
+          setMessages((prev) => prev.map((m) => (m.id === msg.id ? msg : m)));
+        }
+      })
+      .subscribe();
+    return () => { supabase.removeChannel(channel); };
+  }, [user, activeChat]);
+
+  // Typing indicator channel
+  useEffect(() => {
+    if (!user || !activeChat) return;
+    const channel = supabase.channel(`typing-${[user.id, activeChat].sort().join("-")}`);
+    channel
+      .on("broadcast", { event: "typing" }, (payload: any) => {
+        if (payload.payload?.userId !== user.id) {
+          setIsPartnerTyping(true);
+          if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
+          typingTimeoutRef.current = setTimeout(() => setIsPartnerTyping(false), 2500);
+        }
+      })
       .subscribe();
     return () => { supabase.removeChannel(channel); };
   }, [user, activeChat]);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages]);
+  }, [messages, isPartnerTyping]);
 
   const fetchConversations = async () => {
     if (!user) return;
@@ -110,11 +142,10 @@ const Messages = () => {
     await supabase.from("messages").update({ is_read: true }).eq("sender_id", partnerId).eq("receiver_id", user!.id).eq("is_read", false);
   };
 
-  const sendMessage = async () => {
-    if (!newMessage.trim() || !activeChat || !user) return;
-    const { error } = await supabase.from("messages").insert({ sender_id: user.id, receiver_id: activeChat, content: newMessage.trim() });
-    if (error) { toast.error("Failed to send"); return; }
-    setNewMessage("");
+  const sendMessage = async (content: string) => {
+    if (!activeChat || !user) return;
+    const { error } = await supabase.from("messages").insert({ sender_id: user.id, receiver_id: activeChat, content });
+    if (error) toast.error("Failed to send");
   };
 
   const sendMedia = async (file: File) => {
@@ -132,14 +163,34 @@ const Messages = () => {
         media_url: urlData.publicUrl, media_type: mediaType,
       });
       if (error) throw error;
-      toast.success("Sent!");
     } catch (err: any) { toast.error(err.message); }
   };
 
+  const sendVoice = async (blob: Blob) => {
+    if (!activeChat || !user) return;
+    try {
+      const filePath = `${user.id}/voice_${Date.now()}.webm`;
+      const { error: uploadErr } = await supabase.storage.from("uploads").upload(filePath, blob);
+      if (uploadErr) throw uploadErr;
+      const { data: urlData } = supabase.storage.from("uploads").getPublicUrl(filePath);
+      const { error } = await supabase.from("messages").insert({
+        sender_id: user.id, receiver_id: activeChat,
+        content: "🎤 Voice note",
+        media_url: urlData.publicUrl, media_type: "audio",
+      });
+      if (error) throw error;
+    } catch (err: any) { toast.error(err.message); }
+  };
+
+  const broadcastTyping = useCallback(() => {
+    if (!user || !activeChat) return;
+    const channelName = `typing-${[user.id, activeChat].sort().join("-")}`;
+    supabase.channel(channelName).send({ type: "broadcast", event: "typing", payload: { userId: user.id } });
+  }, [user, activeChat]);
+
   const formatTime = (dateStr: string) => {
     const d = new Date(dateStr);
-    const now = new Date();
-    const diff = now.getTime() - d.getTime();
+    const diff = Date.now() - d.getTime();
     if (diff < 60000) return "now";
     if (diff < 3600000) return `${Math.floor(diff / 60000)}m`;
     if (diff < 86400000) return `${Math.floor(diff / 3600000)}h`;
@@ -157,21 +208,12 @@ const Messages = () => {
     );
   }
 
+  // ── Active chat view ──
   if (activeChat && chatPartner) {
-    const initial = (chatPartner.display_name || chatPartner.username || "?").charAt(0).toUpperCase();
-
-    // Build inline style from chat theme vars
-    const chatStyle: React.CSSProperties = {};
-    if (hasChatTheme) {
-      Object.entries(chatVars).forEach(([key, value]) => {
-        (chatStyle as any)[key] = value;
-      });
-    }
-
     const bgStyle = hasChatTheme ? { backgroundColor: `hsl(${chatVars["--chat-bg"]})` } : {};
-    const headerBorderColor = hasChatTheme ? { borderColor: `hsl(${chatVars["--chat-border"]})` } : {};
-    const textColor = hasChatTheme ? { color: `hsl(${chatVars["--chat-text"]})` } : {};
-    const mutedColor = hasChatTheme ? { color: `hsl(${chatVars["--chat-muted"]})` } : {};
+    const borderStyle = hasChatTheme ? { borderColor: `hsl(${chatVars["--chat-border"]})` } : {};
+    const textStyle = hasChatTheme ? { color: `hsl(${chatVars["--chat-text"]})` } : {};
+    const mutedStyle = hasChatTheme ? { color: `hsl(${chatVars["--chat-muted"]})` } : {};
 
     const getSentBubbleStyle = (): React.CSSProperties => {
       if (!hasChatTheme) return {};
@@ -184,108 +226,41 @@ const Messages = () => {
 
     const getRecvBubbleStyle = (): React.CSSProperties => {
       if (!hasChatTheme) return {};
-      return {
-        backgroundColor: `hsl(${chatVars["--chat-bubble-recv"]})`,
-        color: `hsl(${chatVars["--chat-text"]})`,
-      };
+      return { backgroundColor: `hsl(${chatVars["--chat-bubble-recv"]})`, color: `hsl(${chatVars["--chat-text"]})` };
     };
+
+    const inputStyle = hasChatTheme ? { backgroundColor: `hsl(${chatVars["--chat-bubble-recv"]})`, color: `hsl(${chatVars["--chat-text"]})` } : {};
 
     return (
       <Layout>
         <div className="flex flex-col h-[calc(100vh-var(--nav-height)-var(--bottom-nav-height))]" style={bgStyle}>
-          {/* Chat header */}
-          <div className="flex items-center gap-3 px-4 py-3 border-b border-border" style={{ ...headerBorderColor, ...bgStyle }}>
-            <button onClick={() => setActiveChat(null)} className="text-muted-foreground hover:text-foreground" style={mutedColor}>
-              <ArrowLeft className="w-5 h-5" />
-            </button>
-            <div className="relative">
-              {chatPartner.avatar_url ? (
-                <img src={chatPartner.avatar_url} alt="" className="w-9 h-9 rounded-full object-cover" />
-              ) : (
-                <div className="w-9 h-9 rounded-full gradient-primary flex items-center justify-center text-sm font-bold text-primary-foreground">{initial}</div>
-              )}
-              {chatPartner.is_online && <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-green-500 border-2 border-background" />}
-            </div>
-            <div className="flex-1" style={textColor}>
-              <p className="text-sm font-semibold font-body">{chatPartner.display_name || chatPartner.username}</p>
-              <p className="text-[10px] font-body" style={mutedColor}>{chatPartner.is_online ? "Online" : "Offline"}</p>
-            </div>
-            <ChatThemeSelector chatId={activeChat} />
-          </div>
+          <ChatHeader partner={chatPartner} chatId={activeChat} onBack={() => setActiveChat(null)} bgStyle={bgStyle} borderStyle={borderStyle} textStyle={textStyle} mutedStyle={mutedStyle} />
 
           {/* Messages */}
           <div className="flex-1 overflow-y-auto p-4 space-y-3">
-            {messages.map((msg) => {
-              const isSent = msg.sender_id === user.id;
-              return (
-                <div key={msg.id} className={cn("flex", isSent ? "justify-end" : "justify-start")}>
-                  <div
-                    className={cn(
-                      "max-w-[75%] rounded-2xl text-sm font-body overflow-hidden",
-                      !hasChatTheme && (isSent ? "gradient-primary text-primary-foreground rounded-br-md" : "bg-secondary text-secondary-foreground rounded-bl-md"),
-                      hasChatTheme && (isSent ? "rounded-br-md" : "rounded-bl-md")
-                    )}
-                    style={isSent ? getSentBubbleStyle() : getRecvBubbleStyle()}
-                  >
-                    {msg.media_url && msg.media_type === "image" && (
-                      <img src={msg.media_url} alt="" className="w-full max-w-[280px] rounded-t-2xl object-cover cursor-pointer" onClick={() => window.open(msg.media_url, "_blank")} />
-                    )}
-                    {msg.media_url && msg.media_type === "video" && (
-                      <video src={msg.media_url} controls className="w-full max-w-[280px] rounded-t-2xl" />
-                    )}
-                    {msg.media_url && msg.media_type === "file" && (
-                      <a href={msg.media_url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 px-4 py-2 hover:underline">
-                        <Paperclip className="w-4 h-4" /> Download file
-                      </a>
-                    )}
-                    <div className="px-4 py-2.5">
-                      <p>{msg.content}</p>
-                      <p className={cn("text-[9px] mt-1 opacity-70", !hasChatTheme && (isSent ? "text-primary-foreground" : "text-muted-foreground"))}>
-                        {new Date(msg.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
+            {messages.map((msg) => (
+              <ChatBubble key={msg.id} msg={msg} isSent={msg.sender_id === user.id} hasChatTheme={hasChatTheme} sentStyle={getSentBubbleStyle()} recvStyle={getRecvBubbleStyle()} />
+            ))}
+            {isPartnerTyping && <TypingIndicator />}
             <div ref={messagesEndRef} />
           </div>
 
-          {/* Input with media options */}
-          <div className="p-3 border-t border-border" style={{ ...headerBorderColor, ...bgStyle }}>
-            <div className="flex gap-1 mb-2">
-              <Button variant="ghost" size="icon" className="rounded-full h-8 w-8" onClick={() => mediaInputRef.current?.click()}>
-                <Image className="w-4 h-4" style={mutedColor} />
-              </Button>
-              <Button variant="ghost" size="icon" className="rounded-full h-8 w-8" onClick={() => fileInputRef.current?.click()}>
-                <Paperclip className="w-4 h-4" style={mutedColor} />
-              </Button>
-              <Button variant="ghost" size="icon" className="rounded-full h-8 w-8" onClick={() => cameraInputRef.current?.click()}>
-                <Camera className="w-4 h-4" style={mutedColor} />
-              </Button>
-            </div>
-            <div className="flex gap-2">
-              <Input
-                value={newMessage}
-                onChange={(e) => setNewMessage(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && sendMessage()}
-                placeholder="Type a message..."
-                className="bg-secondary border-0 font-body"
-                style={hasChatTheme ? { backgroundColor: `hsl(${chatVars["--chat-bubble-recv"]})`, color: `hsl(${chatVars["--chat-text"]})` } : {}}
-              />
-              <Button onClick={sendMessage} size="icon" className="gradient-primary border-0 text-primary-foreground shrink-0">
-                <Send className="w-4 h-4" />
-              </Button>
-            </div>
-          </div>
-          <input ref={mediaInputRef} type="file" accept="image/*,video/*" className="hidden" onChange={(e) => e.target.files?.[0] && sendMedia(e.target.files[0])} />
-          <input ref={fileInputRef} type="file" className="hidden" onChange={(e) => e.target.files?.[0] && sendMedia(e.target.files[0])} />
-          <input ref={cameraInputRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => e.target.files?.[0] && sendMedia(e.target.files[0])} />
+          <ChatInput
+            onSendText={sendMessage}
+            onSendMedia={sendMedia}
+            onSendVoice={sendVoice}
+            onTyping={broadcastTyping}
+            bgStyle={bgStyle}
+            borderStyle={borderStyle}
+            inputStyle={inputStyle}
+            mutedStyle={mutedStyle}
+          />
         </div>
       </Layout>
     );
   }
 
+  // ── Conversation list ──
   const filtered = conversations.filter((c) => c.displayName.toLowerCase().includes(search.toLowerCase()));
 
   return (
@@ -304,29 +279,9 @@ const Messages = () => {
               <Button variant="outline" onClick={() => navigate("/explore")} className="font-body text-sm">Find Writers</Button>
             </div>
           ) : (
-            filtered.map((c) => {
-              const initial = c.displayName.charAt(0).toUpperCase();
-              return (
-                <button key={c.userId} onClick={() => openChat(c.userId)} className="w-full flex items-center gap-3 p-3 rounded-xl hover:bg-secondary transition-colors text-left">
-                  <div className="relative shrink-0">
-                    {c.avatarUrl ? (
-                      <img src={c.avatarUrl} alt={c.displayName} className="w-12 h-12 rounded-full object-cover" />
-                    ) : (
-                      <div className="w-12 h-12 rounded-full gradient-primary flex items-center justify-center text-sm font-bold text-primary-foreground">{initial}</div>
-                    )}
-                    {c.isOnline && <span className="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-green-500 border-2 border-background" />}
-                    {c.unread > 0 && <span className="absolute -top-1 -right-1 w-5 h-5 rounded-full gradient-primary text-[10px] font-bold text-primary-foreground flex items-center justify-center">{c.unread}</span>}
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center justify-between">
-                      <span className="text-sm font-semibold font-body">{c.displayName}</span>
-                      <span className="text-xs text-muted-foreground font-body">{formatTime(c.lastTime)}</span>
-                    </div>
-                    <p className="text-sm text-muted-foreground font-body truncate">{c.lastMessage}</p>
-                  </div>
-                </button>
-              );
-            })
+            filtered.map((c) => (
+              <ConversationItem key={c.userId} conversation={c} onClick={() => openChat(c.userId)} formatTime={formatTime} />
+            ))
           )}
         </div>
       </div>
