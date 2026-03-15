@@ -182,6 +182,11 @@ const Settings = () => {
               ))}
             </div>
           </div>
+
+          {/* Chat Themes */}
+          <div className="pt-2 border-t border-border">
+            <ChatThemeSettings />
+          </div>
         </div>
 
         <Button onClick={saveProfile} disabled={saving} className="w-full gradient-primary border-0 text-primary-foreground font-body">
