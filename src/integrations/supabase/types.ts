@@ -302,6 +302,7 @@ export type Database = {
           avatar_url: string | null
           background_image_url: string | null
           bio: string | null
+          chat_theme_prefs: Json | null
           created_at: string
           display_name: string | null
           favorite_genres: string[] | null
@@ -315,6 +316,7 @@ export type Database = {
           avatar_url?: string | null
           background_image_url?: string | null
           bio?: string | null
+          chat_theme_prefs?: Json | null
           created_at?: string
           display_name?: string | null
           favorite_genres?: string[] | null
@@ -328,6 +330,7 @@ export type Database = {
           avatar_url?: string | null
           background_image_url?: string | null
           bio?: string | null
+          chat_theme_prefs?: Json | null
           created_at?: string
           display_name?: string | null
           favorite_genres?: string[] | null
