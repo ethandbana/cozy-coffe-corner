@@ -9,6 +9,7 @@ import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { useTheme, AppTheme } from "@/hooks/use-theme";
+import ChatThemeSettings from "@/components/chat/ChatThemeSettings";
 
 const allGenres = ["Fantasy", "Romance", "Sci-Fi", "Mystery", "Horror", "Poetry", "Non-Fiction", "Young Adult", "Thriller", "Drama", "History", "Biography"];
 
