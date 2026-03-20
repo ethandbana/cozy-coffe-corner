@@ -1,8 +1,5 @@
-import { Toaster } from "@/components/ui/toaster";
-import { Toaster as Sonner } from "@/components/ui/sonner";
-import { TooltipProvider } from "@/components/ui/tooltip";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
+<<<<<<< Updated upstream
 import { AuthProvider } from "@/hooks/use-auth";
 import { ThemeProvider } from "@/hooks/use-theme";
 import { ChatThemeProvider } from "@/contexts/ChatThemeContext";
@@ -18,14 +15,15 @@ import UserProfile from "./pages/UserProfile";
 import Settings from "./pages/Settings";
 import Notifications from "./pages/Notifications";
 import NotFound from "./pages/NotFound";
+=======
+import ForestLayout from "./pages/ForestLayout";
+>>>>>>> Stashed changes
 
-const queryClient = new QueryClient();
-
-const AppContent = () => {
-  usePresence();
+const App = () => {
   return (
     <BrowserRouter>
       <Routes>
+<<<<<<< Updated upstream
         <Route path="/" element={<Index />} />
         <Route path="/explore" element={<Explore />} />
         <Route path="/write" element={<Write />} />
@@ -37,11 +35,16 @@ const AppContent = () => {
         <Route path="/settings" element={<Settings />} />
         <Route path="/notifications" element={<Notifications />} />
         <Route path="*" element={<NotFound />} />
+=======
+        <Route path="/" element={<ForestLayout />} />
+        <Route path="/forest" element={<ForestLayout />} />
+>>>>>>> Stashed changes
       </Routes>
     </BrowserRouter>
   );
 };
 
+<<<<<<< Updated upstream
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <AuthProvider>
@@ -59,3 +62,6 @@ const App = () => (
 );
 
 export default App;
+=======
+export default App;
+>>>>>>> Stashed changes
