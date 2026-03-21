@@ -22,17 +22,14 @@ import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
 
-// Component that uses presence hook
 const AppContent = () => {
   usePresence();
   
   return (
     <BrowserRouter>
       <Routes>
-        {/* Make ForestLayout the homepage */}
         <Route path="/" element={<ForestLayout />} />
-        
-        {/* Keep all original routes for existing features */}
+        <Route path="/index" element={<Index />} />
         <Route path="/explore" element={<Explore />} />
         <Route path="/write" element={<Write />} />
         <Route path="/messages" element={<Messages />} />
@@ -48,7 +45,6 @@ const AppContent = () => {
   );
 };
 
-// Main App with all providers
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <AuthProvider>
