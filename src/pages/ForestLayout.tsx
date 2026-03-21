@@ -15,7 +15,6 @@ const ForestLayout: React.FC = () => {
       <div>
         <h1>🌲 INKORIA FOREST 🌲</h1>
         <p>If you see this, the update WORKED!</p>
-        <p style={{ fontSize: '18px', marginTop: '20px' }}>Now we can add the full app</p>
       </div>
     </div>
   );
