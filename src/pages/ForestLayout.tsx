@@ -3,8 +3,8 @@ import {
   Home, Search, Compass, Heart, User, PlusSquare, 
   MessageCircle, Send, MoreHorizontal, Bookmark, 
   Phone, Video, Settings, LogOut, Palette, X,
-  ThumbsUp, Share2, Eye, Users, TrendingUp, Calendar,
-  ArrowLeft, Check, Globe, Lock, Camera, Image
+  ArrowLeft, Check, Globe, Lock, Upload,
+  Bell, HelpCircle, Camera, Image
 } from 'lucide-react';
 
 const ForestLayout: React.FC = () => {
@@ -71,12 +71,11 @@ const ForestLayout: React.FC = () => {
   
   const [newMessage, setNewMessage] = useState('');
   const [selectedChat, setSelectedChat] = useState('Sarah Meyer');
-  const [activePage, setActivePage] = useState('home'); // home, search, messages, notifications, profile
+  const [activePage, setActivePage] = useState('home');
   const [showSettings, setShowSettings] = useState(false);
   const [backgroundImage, setBackgroundImage] = useState('https://images.unsplash.com/photo-1448375240586-882707db888b?q=80&w=2070&auto=format');
   const [isMobile, setIsMobile] = useState(window.innerWidth <= 768);
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedPost, setSelectedPost] = useState<any>(null);
   const [commentText, setCommentText] = useState('');
 
   useEffect(() => {
@@ -85,14 +84,12 @@ const ForestLayout: React.FC = () => {
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
-  // Users list
   const users = [
     { id: 1, name: 'LovableWriter', avatar: '🌙', online: true, lastSeen: 'now', bio: 'Storyteller | Dreamer | Magic Weaver' },
     { id: 2, name: 'jav.e', avatar: 'J', online: true, lastSeen: 'now', bio: 'Adventure seeker 🌲✨' },
     { id: 3, name: 'sarah.w', avatar: 'S', online: true, lastSeen: 'now', bio: 'Photographer | Nature lover 📸' },
     { id: 4, name: 'mike_95', avatar: 'M', online: false, lastSeen: '2h ago', bio: 'Writer | Explorer' },
     { id: 5, name: 'travelwithlena', avatar: 'L', online: true, lastSeen: 'now', bio: 'Travel blogger 🌍' },
-    { id: 6, name: 'DevPatel', avatar: 'D', online: false, lastSeen: '1d ago', bio: 'Tech enthusiast' },
   ];
 
   const conversations = [
@@ -111,7 +108,7 @@ const ForestLayout: React.FC = () => {
 
   const notifications = [
     { id: 1, user: 'sarah.w', action: 'liked your post', time: '5m ago', read: false, postImage: 'https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=100&auto=format' },
-    { id: 2, user: 'mike_95', action: 'commented on your story', time: '1h ago', read: false, comment: 'Amazing view!' },
+    { id: 2, user: 'mike_95', action: 'commented on your story', time: '1h ago', read: false },
     { id: 3, user: 'travelwithlena', action: 'started following you', time: '3h ago', read: true },
     { id: 4, user: 'jav.e', action: 'mentioned you in a comment', time: '1d ago', read: true },
   ];
@@ -179,13 +176,208 @@ const ForestLayout: React.FC = () => {
     }
   };
 
-  // Filtered search results
   const searchResults = {
     users: users.filter(u => u.name.toLowerCase().includes(searchQuery.toLowerCase())),
     posts: posts.filter(p => p.caption.toLowerCase().includes(searchQuery.toLowerCase()) || p.hashtags.toLowerCase().includes(searchQuery.toLowerCase()))
   };
 
-  // HOME PAGE
+  // ============ SETTINGS MODAL ============
+  const SettingsModal = () => {
+    const [settingsTab, setSettingsTab] = useState('account');
+    const [themePreview, setThemePreview] = useState('glass');
+    const [notificationsEnabled, setNotificationsEnabled] = useState(true);
+    const [darkMode, setDarkMode] = useState(true);
+    const [privateAccount, setPrivateAccount] = useState(false);
+    const [language, setLanguage] = useState('English');
+    const [fontSize, setFontSize] = useState('Medium');
+    
+    const themesList = {
+      glass: { name: 'Glass', icon: '✨', bg: 'rgba(0,0,0,0.2)' },
+      dark: { name: 'Dark', icon: '🌙', bg: 'rgba(0,0,0,0.6)' },
+      forest: { name: 'Forest', icon: '🌲', bg: 'rgba(20,50,20,0.3)' },
+      midnight: { name: 'Midnight', icon: '🌌', bg: 'rgba(10,10,40,0.4)' },
+      sunset: { name: 'Sunset', icon: '🌅', bg: 'rgba(80,30,50,0.3)' },
+      ocean: { name: 'Ocean', icon: '🌊', bg: 'rgba(0,40,60,0.3)' },
+    };
+    
+    return (
+      <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(8px)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center' }} onClick={() => setShowSettings(false)}>
+        <div style={{ width: '90%', maxWidth: '800px', maxHeight: '85vh', overflow: 'hidden', background: 'rgba(0, 0, 0, 0.3)', backdropFilter: 'blur(20px)', borderRadius: '32px', border: '1px solid rgba(255,255,255,0.2)' }} onClick={(e) => e.stopPropagation()}>
+          
+          {/* Header */}
+          <div style={{ padding: '20px 24px', borderBottom: '1px solid rgba(255,255,255,0.1)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <h2 style={{ color: 'white', fontSize: '24px', margin: 0 }}>Settings</h2>
+            <button onClick={() => setShowSettings(false)} style={{ background: 'none', border: 'none', cursor: 'pointer' }}><X size={24} color="white" /></button>
+          </div>
+          
+          <div style={{ display: 'flex', height: 'calc(85vh - 70px)', overflow: 'hidden' }}>
+            {/* Sidebar */}
+            <div style={{ width: '200px', borderRight: '1px solid rgba(255,255,255,0.1)', padding: '16px 8px', overflowY: 'auto' }}>
+              {[
+                { icon: User, label: 'Account', tab: 'account' },
+                { icon: Bell, label: 'Notifications', tab: 'notifications' },
+                { icon: Palette, label: 'Theme', tab: 'theme' },
+                { icon: Globe, label: 'Privacy', tab: 'privacy' },
+                { icon: Settings, label: 'Preferences', tab: 'preferences' },
+                { icon: HelpCircle, label: 'Help & Support', tab: 'help' },
+                { icon: LogOut, label: 'Log Out', tab: 'logout' },
+              ].map(item => (
+                <button key={item.tab} onClick={() => setSettingsTab(item.tab)} style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '12px', borderRadius: '12px', width: '100%', background: settingsTab === item.tab ? 'rgba(100,150,255,0.2)' : 'transparent', border: 'none', color: settingsTab === item.tab ? 'white' : 'rgba(255,255,255,0.7)', cursor: 'pointer', marginBottom: '4px' }}>
+                  <item.icon size={18} />
+                  <span style={{ fontSize: '14px' }}>{item.label}</span>
+                </button>
+              ))}
+            </div>
+            
+            {/* Content */}
+            <div style={{ flex: 1, padding: '20px 24px', overflowY: 'auto' }}>
+              {settingsTab === 'account' && (
+                <div>
+                  <h3 style={{ color: 'white', marginBottom: '20px' }}>Account Information</h3>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '20px', marginBottom: '24px', padding: '16px', background: 'rgba(255,255,255,0.05)', borderRadius: '20px' }}>
+                    <div style={{ width: '80px', height: '80px', borderRadius: '50%', background: 'linear-gradient(135deg, #667eea, #764ba2)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '40px' }}>🌙</div>
+                    <div>
+                      <h4 style={{ color: 'white', marginBottom: '4px' }}>LovableWriter</h4>
+                      <p style={{ color: 'rgba(255,255,255,0.6)', fontSize: '13px', marginBottom: '8px' }}>lovablewriter@email.com</p>
+                      <button style={{ padding: '6px 16px', borderRadius: '20px', background: 'rgba(100,150,255,0.3)', border: 'none', color: 'white', cursor: 'pointer', fontSize: '12px' }}>Change Photo</button>
+                    </div>
+                  </div>
+                  <div style={{ marginBottom: '16px' }}>
+                    <label style={{ color: 'rgba(255,255,255,0.7)', fontSize: '13px', display: 'block', marginBottom: '8px' }}>Name</label>
+                    <input type="text" defaultValue="LovableWriter" style={{ width: '100%', padding: '12px', borderRadius: '12px', background: 'rgba(255,255,255,0.1)', border: '1px solid rgba(255,255,255,0.2)', color: 'white', outline: 'none' }} />
+                  </div>
+                  <div style={{ marginBottom: '16px' }}>
+                    <label style={{ color: 'rgba(255,255,255,0.7)', fontSize: '13px', display: 'block', marginBottom: '8px' }}>Username</label>
+                    <input type="text" defaultValue="@lovablewriter" style={{ width: '100%', padding: '12px', borderRadius: '12px', background: 'rgba(255,255,255,0.1)', border: '1px solid rgba(255,255,255,0.2)', color: 'white', outline: 'none' }} />
+                  </div>
+                  <div style={{ marginBottom: '16px' }}>
+                    <label style={{ color: 'rgba(255,255,255,0.7)', fontSize: '13px', display: 'block', marginBottom: '8px' }}>Bio</label>
+                    <textarea rows={3} defaultValue="Storyteller | Dreamer | Magic Weaver ✨" style={{ width: '100%', padding: '12px', borderRadius: '12px', background: 'rgba(255,255,255,0.1)', border: '1px solid rgba(255,255,255,0.2)', color: 'white', outline: 'none', resize: 'none' }} />
+                  </div>
+                  <button style={{ padding: '12px 24px', borderRadius: '24px', background: 'linear-gradient(135deg, #667eea, #764ba2)', border: 'none', color: 'white', cursor: 'pointer', width: '100%' }}>Save Changes</button>
+                </div>
+              )}
+              
+              {settingsTab === 'notifications' && (
+                <div>
+                  <h3 style={{ color: 'white', marginBottom: '20px' }}>Notification Preferences</h3>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '16px', background: 'rgba(255,255,255,0.05)', borderRadius: '16px', marginBottom: '12px' }}>
+                    <div><div style={{ color: 'white', fontWeight: '500', marginBottom: '4px' }}>Push Notifications</div><div style={{ color: 'rgba(255,255,255,0.5)', fontSize: '12px' }}>Receive notifications on your device</div></div>
+                    <button onClick={() => setNotificationsEnabled(!notificationsEnabled)} style={{ width: '44px', height: '24px', borderRadius: '24px', background: notificationsEnabled ? '#7c9cff' : 'rgba(255,255,255,0.2)', border: 'none', cursor: 'pointer', position: 'relative' }}>
+                      <div style={{ width: '20px', height: '20px', borderRadius: '50%', background: 'white', position: 'absolute', top: '2px', left: notificationsEnabled ? '22px' : '2px', transition: 'left 0.2s' }} />
+                    </button>
+                  </div>
+                  <div style={{ padding: '16px', background: 'rgba(255,255,255,0.05)', borderRadius: '16px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px' }}><span style={{ color: 'white' }}>Likes</span><button style={{ width: '36px', height: '20px', borderRadius: '20px', background: '#7c9cff', border: 'none', cursor: 'pointer' }}><div style={{ width: '16px', height: '16px', borderRadius: '50%', background: 'white', margin: '2px 18px' }} /></button></div>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px' }}><span style={{ color: 'white' }}>Comments</span><button style={{ width: '36px', height: '20px', borderRadius: '20px', background: '#7c9cff', border: 'none', cursor: 'pointer' }}><div style={{ width: '16px', height: '16px', borderRadius: '50%', background: 'white', margin: '2px 18px' }} /></button></div>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}><span style={{ color: 'white' }}>New Followers</span><button style={{ width: '36px', height: '20px', borderRadius: '20px', background: '#7c9cff', border: 'none', cursor: 'pointer' }}><div style={{ width: '16px', height: '16px', borderRadius: '50%', background: 'white', margin: '2px 18px' }} /></button></div>
+                  </div>
+                </div>
+              )}
+              
+              {settingsTab === 'theme' && (
+                <div>
+                  <h3 style={{ color: 'white', marginBottom: '20px' }}>Appearance</h3>
+                  <div style={{ marginBottom: '20px' }}>
+                    <label style={{ color: 'rgba(255,255,255,0.7)', fontSize: '13px', display: 'block', marginBottom: '12px' }}>Theme Style</label>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '12px' }}>
+                      {Object.entries(themesList).map(([key, theme]) => (
+                        <button key={key} onClick={() => setThemePreview(key)} style={{ padding: '12px', borderRadius: '16px', background: themePreview === key ? 'rgba(100,150,255,0.3)' : 'rgba(255,255,255,0.05)', border: themePreview === key ? '2px solid #7c9cff' : '1px solid rgba(255,255,255,0.1)', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '12px' }}>
+                          <span style={{ fontSize: '24px' }}>{theme.icon}</span><span style={{ color: 'white' }}>{theme.name}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <div style={{ marginBottom: '20px' }}>
+                    <label style={{ color: 'rgba(255,255,255,0.7)', fontSize: '13px', display: 'block', marginBottom: '12px' }}>Custom Background</label>
+                    <label style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '16px', background: 'rgba(255,255,255,0.05)', borderRadius: '16px', cursor: 'pointer', justifyContent: 'center' }}>
+                      <Upload size={20} /><span>Upload Image</span><input type="file" accept="image/*" onChange={handleBackgroundUpload} style={{ display: 'none' }} />
+                    </label>
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '16px', background: 'rgba(255,255,255,0.05)', borderRadius: '16px' }}>
+                    <div><div style={{ color: 'white', marginBottom: '4px' }}>Dark Mode</div><div style={{ color: 'rgba(255,255,255,0.5)', fontSize: '12px' }}>Use dark theme across the app</div></div>
+                    <button onClick={() => setDarkMode(!darkMode)} style={{ width: '44px', height: '24px', borderRadius: '24px', background: darkMode ? '#7c9cff' : 'rgba(255,255,255,0.2)', border: 'none', cursor: 'pointer', position: 'relative' }}>
+                      <div style={{ width: '20px', height: '20px', borderRadius: '50%', background: 'white', position: 'absolute', top: '2px', left: darkMode ? '22px' : '2px', transition: 'left 0.2s' }} />
+                    </button>
+                  </div>
+                </div>
+              )}
+              
+              {settingsTab === 'privacy' && (
+                <div>
+                  <h3 style={{ color: 'white', marginBottom: '20px' }}>Privacy & Security</h3>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '16px', background: 'rgba(255,255,255,0.05)', borderRadius: '16px', marginBottom: '12px' }}>
+                    <div><div style={{ color: 'white', marginBottom: '4px' }}>Private Account</div><div style={{ color: 'rgba(255,255,255,0.5)', fontSize: '12px' }}>Only people you approve can see your posts</div></div>
+                    <button onClick={() => setPrivateAccount(!privateAccount)} style={{ width: '44px', height: '24px', borderRadius: '24px', background: privateAccount ? '#7c9cff' : 'rgba(255,255,255,0.2)', border: 'none', cursor: 'pointer', position: 'relative' }}>
+                      <div style={{ width: '20px', height: '20px', borderRadius: '50%', background: 'white', position: 'absolute', top: '2px', left: privateAccount ? '22px' : '2px', transition: 'left 0.2s' }} />
+                    </button>
+                  </div>
+                  <div style={{ padding: '16px', background: 'rgba(255,255,255,0.05)', borderRadius: '16px', marginBottom: '12px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '16px' }}><Lock size={20} color="white" /><span style={{ color: 'white' }}>Change Password</span></div>
+                    <button style={{ padding: '10px', borderRadius: '12px', background: 'rgba(255,255,255,0.1)', border: 'none', color: 'white', cursor: 'pointer', width: '100%' }}>Update Password</button>
+                  </div>
+                  <div style={{ padding: '16px', background: 'rgba(255,255,255,0.05)', borderRadius: '16px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '16px' }}><Globe size={20} color="white" /><span style={{ color: 'white' }}>Data & History</span></div>
+                    <button style={{ padding: '10px', borderRadius: '12px', background: 'rgba(255,255,255,0.1)', border: 'none', color: '#ff6b6b', cursor: 'pointer', width: '100%' }}>Clear Search History</button>
+                  </div>
+                </div>
+              )}
+              
+              {settingsTab === 'preferences' && (
+                <div>
+                  <h3 style={{ color: 'white', marginBottom: '20px' }}>Preferences</h3>
+                  <div style={{ marginBottom: '16px' }}>
+                    <label style={{ color: 'rgba(255,255,255,0.7)', fontSize: '13px', display: 'block', marginBottom: '8px' }}>Language</label>
+                    <select value={language} onChange={(e) => setLanguage(e.target.value)} style={{ width: '100%', padding: '12px', borderRadius: '12px', background: 'rgba(255,255,255,0.1)', border: '1px solid rgba(255,255,255,0.2)', color: 'white', outline: 'none' }}>
+                      <option>English</option><option>Spanish</option><option>French</option><option>German</option>
+                    </select>
+                  </div>
+                  <div style={{ marginBottom: '16px' }}>
+                    <label style={{ color: 'rgba(255,255,255,0.7)', fontSize: '13px', display: 'block', marginBottom: '8px' }}>Font Size</label>
+                    <div style={{ display: 'flex', gap: '8px' }}>
+                      {['Small', 'Medium', 'Large'].map(size => (
+                        <button key={size} onClick={() => setFontSize(size)} style={{ padding: '8px 16px', borderRadius: '20px', background: fontSize === size ? '#7c9cff' : 'rgba(255,255,255,0.1)', border: 'none', color: 'white', cursor: 'pointer' }}>{size}</button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              )}
+              
+              {settingsTab === 'help' && (
+                <div>
+                  <h3 style={{ color: 'white', marginBottom: '20px' }}>Help & Support</h3>
+                  <div style={{ padding: '16px', background: 'rgba(255,255,255,0.05)', borderRadius: '16px', marginBottom: '12px', cursor: 'pointer' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}><HelpCircle size={20} color="white" /><span style={{ color: 'white' }}>Help Center</span></div>
+                  </div>
+                  <div style={{ padding: '16px', background: 'rgba(255,255,255,0.05)', borderRadius: '16px', marginBottom: '12px', cursor: 'pointer' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}><MessageCircle size={20} color="white" /><span style={{ color: 'white' }}>Contact Support</span></div>
+                  </div>
+                  <div style={{ padding: '16px', background: 'rgba(255,255,255,0.05)', borderRadius: '16px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '8px' }}><Settings size={20} color="white" /><span style={{ color: 'white' }}>About Inkoria</span></div>
+                    <div style={{ color: 'rgba(255,255,255,0.5)', fontSize: '12px' }}>Version 2.0.0</div>
+                  </div>
+                </div>
+              )}
+              
+              {settingsTab === 'logout' && (
+                <div style={{ textAlign: 'center', padding: '40px 20px' }}>
+                  <LogOut size={48} color="white" style={{ marginBottom: '20px' }} />
+                  <h3 style={{ color: 'white', marginBottom: '12px' }}>Log Out?</h3>
+                  <p style={{ color: 'rgba(255,255,255,0.6)', marginBottom: '24px' }}>Are you sure you want to log out of your account?</p>
+                  <div style={{ display: 'flex', gap: '12px' }}>
+                    <button onClick={() => setShowSettings(false)} style={{ flex: 1, padding: '12px', borderRadius: '24px', background: 'rgba(255,255,255,0.1)', border: 'none', color: 'white', cursor: 'pointer' }}>Cancel</button>
+                    <button style={{ flex: 1, padding: '12px', borderRadius: '24px', background: '#ff6b6b', border: 'none', color: 'white', cursor: 'pointer' }}>Log Out</button>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  };
+
+   // ============ HOME PAGE ============
   const HomePage = () => (
     <div style={{ paddingBottom: isMobile ? '70px' : '20px' }}>
       {/* Stories */}
@@ -264,7 +456,7 @@ const ForestLayout: React.FC = () => {
     </div>
   );
 
-  // SEARCH PAGE
+  // ============ SEARCH PAGE ============
   const SearchPage = () => (
     <div style={{ padding: '12px' }}>
       <div style={{ ...transparentStyle, marginBottom: '16px', padding: '12px', display: 'flex', alignItems: 'center', gap: '12px' }}>
@@ -281,16 +473,12 @@ const ForestLayout: React.FC = () => {
               {searchResults.users.map(user => (
                 <div key={user.id} style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '10px', background: 'rgba(255,255,255,0.05)', borderRadius: '12px', marginBottom: '8px' }}>
                   <div style={{ width: '44px', height: '44px', borderRadius: '50%', background: 'linear-gradient(135deg, #667eea, #764ba2)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '20px' }}>{user.avatar}</div>
-                  <div>
-                    <div style={{ color: 'white', fontWeight: 'bold' }}>{user.name}</div>
-                    <div style={{ color: 'rgba(255,255,255,0.6)', fontSize: '11px' }}>{user.bio}</div>
-                  </div>
+                  <div><div style={{ color: 'white', fontWeight: 'bold' }}>{user.name}</div><div style={{ color: 'rgba(255,255,255,0.6)', fontSize: '11px' }}>{user.bio}</div></div>
                   <button style={{ marginLeft: 'auto', padding: '6px 16px', borderRadius: '20px', background: 'rgba(100,150,255,0.3)', border: 'none', color: 'white', cursor: 'pointer' }}>Follow</button>
                 </div>
               ))}
             </div>
           )}
-          
           {searchResults.posts.length > 0 && (
             <div style={{ ...transparentStyle, padding: '16px' }}>
               <h3 style={{ color: 'white', marginBottom: '12px', fontSize: '14px' }}>📝 POSTS</h3>
@@ -306,22 +494,17 @@ const ForestLayout: React.FC = () => {
               ))}
             </div>
           )}
-          
           {searchResults.users.length === 0 && searchResults.posts.length === 0 && (
-            <div style={{ ...transparentStyle, padding: '40px', textAlign: 'center' }}>
-              <p style={{ color: 'rgba(255,255,255,0.6)' }}>No results found for "{searchQuery}"</p>
-            </div>
+            <div style={{ ...transparentStyle, padding: '40px', textAlign: 'center' }}><p style={{ color: 'rgba(255,255,255,0.6)' }}>No results found for "{searchQuery}"</p></div>
           )}
         </>
       ) : (
-        <div style={{ ...transparentStyle, padding: '20px', textAlign: 'center' }}>
-          <p style={{ color: 'rgba(255,255,255,0.6)' }}>Search for people, posts, or hashtags</p>
-        </div>
+        <div style={{ ...transparentStyle, padding: '20px', textAlign: 'center' }}><p style={{ color: 'rgba(255,255,255,0.6)' }}>Search for people, posts, or hashtags</p></div>
       )}
     </div>
   );
 
-  // MESSAGES PAGE
+  // ============ MESSAGES PAGE ============
   const MessagesPage = () => (
     <div style={{ display: 'flex', flexDirection: 'column', height: isMobile ? 'calc(100vh - 70px)' : 'auto', padding: '12px' }}>
       {!selectedChat || isMobile ? (
@@ -334,10 +517,7 @@ const ForestLayout: React.FC = () => {
                 {conv.online && <div style={{ position: 'absolute', bottom: '2px', right: '2px', width: '10px', height: '10px', borderRadius: '50%', background: '#4ade80', border: '2px solid #000' }} />}
               </div>
               <div style={{ flex: 1 }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                  <span style={{ color: 'white', fontWeight: conv.unread ? 'bold' : 'normal' }}>{conv.name}</span>
-                  <span style={{ color: 'rgba(255,255,255,0.5)', fontSize: '10px' }}>{conv.time}</span>
-                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between' }}><span style={{ color: 'white', fontWeight: conv.unread ? 'bold' : 'normal' }}>{conv.name}</span><span style={{ color: 'rgba(255,255,255,0.5)', fontSize: '10px' }}>{conv.time}</span></div>
                 <span style={{ color: 'rgba(255,255,255,0.6)', fontSize: '12px' }}>{conv.message}</span>
               </div>
               {conv.unread && <div style={{ width: '8px', height: '8px', background: '#7c9cff', borderRadius: '50%' }} />}
@@ -349,10 +529,7 @@ const ForestLayout: React.FC = () => {
           <div style={{ padding: '16px', borderBottom: '1px solid rgba(255,255,255,0.1)', display: 'flex', alignItems: 'center', gap: '12px' }}>
             {isMobile && <ArrowLeft size={20} style={{ cursor: 'pointer', color: 'white' }} onClick={() => setSelectedChat('')} />}
             <div style={{ width: '44px', height: '44px', borderRadius: '50%', background: 'linear-gradient(135deg, #667eea, #764ba2)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{selectedChat[0]}</div>
-            <div style={{ flex: 1 }}>
-              <div style={{ color: 'white', fontWeight: 'bold' }}>{selectedChat}</div>
-              <div style={{ color: '#4ade80', fontSize: '11px' }}>Online</div>
-            </div>
+            <div style={{ flex: 1 }}><div style={{ color: 'white', fontWeight: 'bold' }}>{selectedChat}</div><div style={{ color: '#4ade80', fontSize: '11px' }}>Online</div></div>
             <button onClick={() => startCall('Audio')} style={{ background: 'none', border: 'none', cursor: 'pointer' }}><Phone size={20} color="white" /></button>
             <button onClick={() => startCall('Video')} style={{ background: 'none', border: 'none', cursor: 'pointer' }}><Video size={20} color="white" /></button>
           </div>
@@ -360,8 +537,7 @@ const ForestLayout: React.FC = () => {
             {(messages[selectedChat] || []).map((msg) => (
               <div key={msg.id} style={{ display: 'flex', justifyContent: msg.isOwn ? 'flex-end' : 'flex-start', marginBottom: '12px' }}>
                 <div style={{ maxWidth: '75%', background: msg.isOwn ? 'rgba(100,150,255,0.4)' : 'rgba(255,255,255,0.15)', padding: '10px 14px', borderRadius: msg.isOwn ? '18px 18px 4px 18px' : '18px 18px 18px 4px', fontSize: '14px', color: 'white' }}>
-                  {msg.text}
-                  <div style={{ fontSize: '10px', color: 'rgba(255,255,255,0.5)', marginTop: '4px' }}>{msg.time}</div>
+                  {msg.text}<div style={{ fontSize: '10px', color: 'rgba(255,255,255,0.5)', marginTop: '4px' }}>{msg.time}</div>
                 </div>
               </div>
             ))}
@@ -375,7 +551,7 @@ const ForestLayout: React.FC = () => {
     </div>
   );
 
-  // NOTIFICATIONS PAGE
+  // ============ NOTIFICATIONS PAGE ============
   const NotificationsPage = () => (
     <div style={{ padding: '12px' }}>
       <div style={{ ...transparentStyle, padding: '16px' }}>
@@ -383,10 +559,7 @@ const ForestLayout: React.FC = () => {
         {notifications.map(notif => (
           <div key={notif.id} style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '12px', background: notif.read ? 'transparent' : 'rgba(100,150,255,0.1)', borderRadius: '12px', marginBottom: '8px' }}>
             <div style={{ width: '44px', height: '44px', borderRadius: '50%', background: 'linear-gradient(135deg, #667eea, #764ba2)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{notif.user[0].toUpperCase()}</div>
-            <div style={{ flex: 1 }}>
-              <div><span style={{ color: 'white', fontWeight: 'bold' }}>{notif.user}</span> <span style={{ color: 'rgba(255,255,255,0.8)' }}>{notif.action}</span></div>
-              <div style={{ color: 'rgba(255,255,255,0.5)', fontSize: '11px', marginTop: '2px' }}>{notif.time}</div>
-            </div>
+            <div style={{ flex: 1 }}><div><span style={{ color: 'white', fontWeight: 'bold' }}>{notif.user}</span> <span style={{ color: 'rgba(255,255,255,0.8)' }}>{notif.action}</span></div><div style={{ color: 'rgba(255,255,255,0.5)', fontSize: '11px', marginTop: '2px' }}>{notif.time}</div></div>
             {notif.postImage && <div style={{ width: '40px', height: '40px', borderRadius: '8px', backgroundImage: `url(${notif.postImage})`, backgroundSize: 'cover' }} />}
           </div>
         ))}
@@ -394,7 +567,7 @@ const ForestLayout: React.FC = () => {
     </div>
   );
 
-  // PROFILE PAGE
+  // ============ PROFILE PAGE ============
   const ProfilePage = () => {
     const currentUser = users[0];
     return (
@@ -410,16 +583,12 @@ const ForestLayout: React.FC = () => {
           </div>
           <button style={{ marginTop: '16px', padding: '10px 24px', borderRadius: '24px', background: 'linear-gradient(135deg, #667eea, #764ba2)', border: 'none', color: 'white', cursor: 'pointer' }}>Edit Profile</button>
         </div>
-        
         <div style={{ ...transparentStyle, padding: '16px' }}>
           <h3 style={{ color: 'white', marginBottom: '12px' }}>My Stories</h3>
           {posts.slice(0, 2).map(post => (
             <div key={post.id} style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '10px', background: 'rgba(255,255,255,0.05)', borderRadius: '12px', marginBottom: '8px' }}>
               <div style={{ width: '50px', height: '50px', borderRadius: '8px', backgroundImage: `url(${post.image})`, backgroundSize: 'cover' }} />
-              <div style={{ flex: 1 }}>
-                <div style={{ color: 'white', fontWeight: 'bold', fontSize: '13px' }}>{post.caption.split('\n')[0].substring(0, 30)}...</div>
-                <div style={{ color: 'rgba(255,255,255,0.5)', fontSize: '11px' }}>{post.likes} likes • {post.comments} comments</div>
-              </div>
+              <div style={{ flex: 1 }}><div style={{ color: 'white', fontWeight: 'bold', fontSize: '13px' }}>{post.caption.split('\n')[0].substring(0, 30)}...</div><div style={{ color: 'rgba(255,255,255,0.5)', fontSize: '11px' }}>{post.likes} likes • {post.comments} comments</div></div>
             </div>
           ))}
         </div>
@@ -427,24 +596,7 @@ const ForestLayout: React.FC = () => {
     );
   };
 
-  // SETTINGS MODAL
-  const SettingsModal = () => (
-    <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,0.5)', backdropFilter: 'blur(8px)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center' }} onClick={() => setShowSettings(false)}>
-      <div style={{ ...transparentStyle, padding: '24px', maxWidth: '400px', width: '90%' }} onClick={(e) => e.stopPropagation()}>
-        <h2 style={{ color: 'white', marginBottom: '20px' }}>Settings</h2>
-        <div style={{ marginBottom: '20px' }}>
-          <h3 style={{ color: 'rgba(255,255,255,0.8)', marginBottom: '10px' }}>Background Image</h3>
-          <label style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '12px', background: 'rgba(255,255,255,0.1)', borderRadius: '12px', cursor: 'pointer', justifyContent: 'center' }}>
-            <Upload size={18} /> <span>Upload Image</span>
-            <input type="file" accept="image/*" onChange={handleBackgroundUpload} style={{ display: 'none' }} />
-          </label>
-        </div>
-        <button onClick={() => setShowSettings(false)} style={{ width: '100%', marginTop: '16px', padding: '10px', borderRadius: '24px', background: 'linear-gradient(135deg, #667eea, #764ba2)', border: 'none', color: 'white', cursor: 'pointer' }}>Close</button>
-      </div>
-    </div>
-  );
-
-  // Mobile Bottom Navigation
+  // ============ MOBILE NAVIGATION ============
   const MobileNav = () => (
     <div style={{ position: 'fixed', bottom: 0, left: 0, right: 0, ...transparentStyle, display: 'flex', justifyContent: 'space-around', padding: '10px 16px', margin: '0 12px 12px 12px', zIndex: 20 }}>
       <button onClick={() => { setActivePage('home'); setSelectedChat(''); }}><Home size={24} color={activePage === 'home' ? '#a0c0ff' : 'white'} /></button>
@@ -455,11 +607,10 @@ const ForestLayout: React.FC = () => {
     </div>
   );
 
-  // Desktop Sidebar
+  // ============ DESKTOP SIDEBAR ============
   const DesktopSidebar = () => (
     <div style={{ width: '260px', position: 'sticky', top: 12, height: 'calc(100vh - 24px)', ...transparentStyle, padding: '16px', overflowY: 'auto' }}>
       <h1 style={{ fontSize: '24px', fontWeight: 'bold', background: 'linear-gradient(135deg, #f0e6ff, #b8c8ff)', WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent', marginBottom: '24px' }}>Inkoria</h1>
-      
       {[
         { icon: Home, label: 'Home', page: 'home' },
         { icon: Search, label: 'Search', page: 'search' },
@@ -468,24 +619,17 @@ const ForestLayout: React.FC = () => {
         { icon: User, label: 'Profile', page: 'profile' },
       ].map((item, i) => (
         <button key={i} onClick={() => { setActivePage(item.page); setSelectedChat(''); }} style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '10px', borderRadius: '12px', background: activePage === item.page ? 'rgba(100,150,255,0.2)' : 'transparent', border: 'none', color: activePage === item.page ? 'white' : 'rgba(255,255,255,0.7)', cursor: 'pointer', width: '100%', marginBottom: '4px' }}>
-          <item.icon size={20} />
-          <span>{item.label}</span>
-          {item.badge && <span style={{ marginLeft: 'auto', background: '#ff6b6b', padding: '2px 6px', borderRadius: '12px', fontSize: '10px' }}>{item.badge}</span>}
+          <item.icon size={20} /><span>{item.label}</span>{item.badge && <span style={{ marginLeft: 'auto', background: '#ff6b6b', padding: '2px 6px', borderRadius: '12px', fontSize: '10px' }}>{item.badge}</span>}
         </button>
       ))}
-      
       <div style={{ marginTop: '24px', borderTop: '1px solid rgba(255,255,255,0.1)', paddingTop: '16px' }}>
-        <button onClick={() => setShowSettings(true)} style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '10px', width: '100%', background: 'transparent', border: 'none', color: 'white', cursor: 'pointer' }}>
-          <Settings size={20} /> <span>Settings</span>
-        </button>
-        <button style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '10px', width: '100%', background: 'transparent', border: 'none', color: 'white', cursor: 'pointer', marginTop: '8px' }}>
-          <LogOut size={20} /> <span>Log Out</span>
-        </button>
+        <button onClick={() => setShowSettings(true)} style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '10px', width: '100%', background: 'transparent', border: 'none', color: 'white', cursor: 'pointer' }}><Settings size={20} /> <span>Settings</span></button>
+        <button style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '10px', width: '100%', background: 'transparent', border: 'none', color: 'white', cursor: 'pointer', marginTop: '8px' }}><LogOut size={20} /> <span>Log Out</span></button>
       </div>
     </div>
   );
 
-  // Desktop Right Panel - Messages
+  // ============ DESKTOP MESSAGES PANEL ============
   const DesktopMessages = () => (
     <div style={{ width: '320px', position: 'sticky', top: 12, height: 'calc(100vh - 24px)', ...transparentStyle, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
       <div style={{ padding: '16px', borderBottom: '1px solid rgba(255,255,255,0.1)' }}>
@@ -503,10 +647,7 @@ const ForestLayout: React.FC = () => {
               {conv.online && <div style={{ position: 'absolute', bottom: '2px', right: '2px', width: '10px', height: '10px', borderRadius: '50%', background: '#4ade80', border: '2px solid #000' }} />}
             </div>
             <div style={{ flex: 1 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span style={{ color: 'white', fontWeight: conv.unread ? 'bold' : 'normal', fontSize: '13px' }}>{conv.name}</span>
-                <span style={{ color: 'rgba(255,255,255,0.5)', fontSize: '10px' }}>{conv.time}</span>
-              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between' }}><span style={{ color: 'white', fontWeight: conv.unread ? 'bold' : 'normal', fontSize: '13px' }}>{conv.name}</span><span style={{ color: 'rgba(255,255,255,0.5)', fontSize: '10px' }}>{conv.time}</span></div>
               <span style={{ color: 'rgba(255,255,255,0.6)', fontSize: '11px' }}>{conv.message}</span>
             </div>
             {conv.unread && <div style={{ width: '8px', height: '8px', background: '#7c9cff', borderRadius: '50%' }} />}
@@ -520,10 +661,7 @@ const ForestLayout: React.FC = () => {
               <div style={{ width: '36px', height: '36px', borderRadius: '50%', background: 'linear-gradient(135deg, #667eea, #764ba2)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white' }}>{selectedChat[0]}</div>
               <div><div style={{ color: 'white', fontWeight: 'bold', fontSize: '13px' }}>{selectedChat}</div><div style={{ color: '#4ade80', fontSize: '9px' }}>Online</div></div>
             </div>
-            <div style={{ display: 'flex', gap: '10px' }}>
-              <button onClick={() => startCall('Audio')}><Phone size={16} color="white" /></button>
-              <button onClick={() => startCall('Video')}><Video size={16} color="white" /></button>
-            </div>
+            <div style={{ display: 'flex', gap: '10px' }}><button onClick={() => startCall('Audio')}><Phone size={16} color="white" /></button><button onClick={() => startCall('Video')}><Video size={16} color="white" /></button></div>
           </div>
           <div style={{ maxHeight: '120px', overflowY: 'auto', marginBottom: '10px' }}>
             {(messages[selectedChat] || []).slice(-3).map((msg) => (
@@ -541,7 +679,7 @@ const ForestLayout: React.FC = () => {
     </div>
   );
 
-  // Page Renderer
+  // ============ PAGE RENDERER ============
   const renderPage = () => {
     switch(activePage) {
       case 'home': return <HomePage />;
@@ -553,6 +691,7 @@ const ForestLayout: React.FC = () => {
     }
   };
 
+  // ============ MAIN RETURN ============
   return (
     <div style={{ minHeight: '100vh', position: 'relative' }}>
       {/* Background Image */}
