@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 const ForestLayout: React.FC = () => {
   const [liked, setLiked] = useState<{[key: number]: boolean}>({});
   const [saved, setSaved] = useState<{[key: number]: boolean}>({});
-  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState('home');
 
   const posts = [
     {
@@ -20,8 +20,8 @@ const ForestLayout: React.FC = () => {
       shares: 1100,
       likedBy: 'sarah.w',
       commentsList: [
-        { username: 'sarah.w', comment: 'Stunning shot! 🌅', replies: 11 },
-        { username: 'mike_99', comment: "Need to do this ASAP! Where's the trail?" }
+        { username: 'sarah.w', comment: 'Stunning shot! 🌅', replies: 11, timeAgo: '2h' },
+        { username: 'mike_99', comment: "Need to do this ASAP! Where's the trail?", replies: 3, timeAgo: '1h' }
       ]
     },
     {
@@ -38,7 +38,7 @@ const ForestLayout: React.FC = () => {
       shares: 342,
       likedBy: 'jav.e',
       commentsList: [
-        { username: 'jav.e', comment: 'So magical! ✨' }
+        { username: 'jav.e', comment: 'So magical! ✨', replies: 2, timeAgo: '3h' }
       ]
     },
     {
@@ -55,13 +55,21 @@ const ForestLayout: React.FC = () => {
       shares: 234,
       likedBy: 'mike_95',
       commentsList: [
-        { username: 'mike_95', comment: 'Amazing shot!' }
+        { username: 'mike_95', comment: 'Amazing shot!', replies: 1, timeAgo: '12h' }
       ]
     }
   ];
 
   const stories = [
     { username: 'Your Story', avatar: 'Y', isAdd: true },
+    { username: 'jav.e', avatar: 'J' },
+    { username: 'sarah.w', avatar: 'S' },
+    { username: 'mike_95', avatar: 'M' },
+    { username: 'travelwithlena', avatar: 'L' },
+    { username: 'DevPatel', avatar: 'D' },
+  ];
+
+  const favourites = [
     { username: 'jav.e', avatar: 'J' },
     { username: 'sarah.w', avatar: 'S' },
     { username: 'mike_95', avatar: 'M' },
@@ -104,7 +112,7 @@ const ForestLayout: React.FC = () => {
         zIndex: 1
       }} />
       
-      {/* Desktop Layout: Sidebar + Main Feed */}
+      {/* Main Layout */}
       <div style={{
         position: 'relative',
         zIndex: 10,
@@ -114,7 +122,7 @@ const ForestLayout: React.FC = () => {
         minHeight: '100vh'
       }}>
         
-        {/* LEFT SIDEBAR - Desktop Only */}
+        {/* LEFT SIDEBAR */}
         <div style={{
           width: '280px',
           position: 'sticky',
@@ -127,10 +135,7 @@ const ForestLayout: React.FC = () => {
           display: 'flex',
           flexDirection: 'column',
           gap: '24px',
-          // Hide sidebar on mobile
-          '@media (max-width: 768px)': {
-            display: 'none'
-          }
+          overflowY: 'auto'
         }}>
           {/* Logo */}
           <h1 style={{
@@ -140,22 +145,22 @@ const ForestLayout: React.FC = () => {
             WebkitBackgroundClip: 'text',
             backgroundClip: 'text',
             color: 'transparent',
-            marginBottom: '20px'
+            marginBottom: '10px'
           }}>Inkoria</h1>
           
           {/* Main Navigation */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
             <a href="#" style={{
               display: 'flex',
               alignItems: 'center',
               gap: '12px',
               padding: '12px',
               borderRadius: '12px',
-              color: 'white',
+              color: activeTab === 'home' ? 'white' : 'rgba(255,255,255,0.7)',
               textDecoration: 'none',
-              background: 'rgba(100,150,255,0.2)'
+              background: activeTab === 'home' ? 'rgba(100,150,255,0.2)' : 'transparent'
             }}>
-              <span style={{ fontSize: '24px' }}>🏠</span>
+              <span style={{ fontSize: '22px' }}>🏠</span>
               <span>Home</span>
             </a>
             <a href="#" style={{
@@ -167,7 +172,7 @@ const ForestLayout: React.FC = () => {
               color: 'rgba(255,255,255,0.7)',
               textDecoration: 'none'
             }}>
-              <span style={{ fontSize: '24px' }}>🔍</span>
+              <span style={{ fontSize: '22px' }}>🔍</span>
               <span>Search</span>
             </a>
             <a href="#" style={{
@@ -179,8 +184,8 @@ const ForestLayout: React.FC = () => {
               color: 'rgba(255,255,255,0.7)',
               textDecoration: 'none'
             }}>
-              <span style={{ fontSize: '24px' }}>✍️</span>
-              <span>Create</span>
+              <span style={{ fontSize: '22px' }}>📡</span>
+              <span>LIVE</span>
             </a>
             <a href="#" style={{
               display: 'flex',
@@ -191,14 +196,27 @@ const ForestLayout: React.FC = () => {
               color: 'rgba(255,255,255,0.7)',
               textDecoration: 'none'
             }}>
-              <span style={{ fontSize: '24px' }}>💬</span>
+              <span style={{ fontSize: '22px' }}>📺</span>
+              <span>Media</span>
+            </a>
+            <a href="#" style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '12px',
+              padding: '12px',
+              borderRadius: '12px',
+              color: 'rgba(255,255,255,0.7)',
+              textDecoration: 'none'
+            }}>
+              <span style={{ fontSize: '22px' }}>💬</span>
               <span>Messages</span>
               <span style={{
                 marginLeft: 'auto',
                 background: '#ff6b6b',
                 padding: '2px 8px',
                 borderRadius: '12px',
-                fontSize: '12px'
+                fontSize: '12px',
+                fontWeight: 'bold'
               }}>9</span>
             </a>
             <a href="#" style={{
@@ -210,7 +228,7 @@ const ForestLayout: React.FC = () => {
               color: 'rgba(255,255,255,0.7)',
               textDecoration: 'none'
             }}>
-              <span style={{ fontSize: '24px' }}>📈</span>
+              <span style={{ fontSize: '22px' }}>📈</span>
               <span>Trending</span>
             </a>
             <a href="#" style={{
@@ -222,7 +240,7 @@ const ForestLayout: React.FC = () => {
               color: 'rgba(255,255,255,0.7)',
               textDecoration: 'none'
             }}>
-              <span style={{ fontSize: '24px' }}>🎉</span>
+              <span style={{ fontSize: '22px' }}>🎉</span>
               <span>Events</span>
             </a>
             <a href="#" style={{
@@ -234,106 +252,49 @@ const ForestLayout: React.FC = () => {
               color: 'rgba(255,255,255,0.7)',
               textDecoration: 'none'
             }}>
-              <span style={{ fontSize: '24px' }}>⚙️</span>
+              <span style={{ fontSize: '22px' }}>⚙️</span>
               <span>Settings</span>
             </a>
           </div>
           
           {/* Favourites Section */}
           <div style={{ marginTop: '20px' }}>
-            <h4 style={{ color: 'rgba(255,255,255,0.5)', fontSize: '12px', marginBottom: '12px' }}>FAVOURITES</h4>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-              {['jav.e', 'sarah.w', 'mike_95', 'travelwithlena', 'DevPatel'].map((name, i) => (
+            <h4 style={{ color: 'rgba(255,255,255,0.5)', fontSize: '12px', marginBottom: '12px', letterSpacing: '1px' }}>FAVOURITES</h4>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+              {favourites.map((fav, i) => (
                 <div key={i} style={{ display: 'flex', alignItems: 'center', gap: '12px', cursor: 'pointer' }}>
                   <div style={{
-                    width: '32px',
-                    height: '32px',
+                    width: '36px',
+                    height: '36px',
                     borderRadius: '50%',
                     background: 'linear-gradient(135deg, #667eea, #764ba2)',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    fontSize: '14px'
-                  }}>{name[0]}</div>
-                  <span style={{ color: 'white', fontSize: '14px' }}>{name}</span>
+                    fontSize: '16px',
+                    fontWeight: 'bold',
+                    color: 'white'
+                  }}>{fav.avatar}</div>
+                  <span style={{ color: 'white', fontSize: '14px' }}>{fav.username}</span>
                 </div>
               ))}
             </div>
           </div>
         </div>
         
-        {/* MAIN FEED - Same on both mobile and desktop */}
+        {/* MAIN FEED */}
         <div style={{
           flex: 1,
           maxWidth: '600px',
           margin: '0 auto',
           width: '100%',
-          paddingBottom: '80px'
+          paddingBottom: '40px'
         }}>
-          
-          {/* Mobile Header with Menu Button */}
-          <div style={{
-            position: 'sticky',
-            top: 0,
-            background: 'rgba(0,0,0,0.8)',
-            backdropFilter: 'blur(20px)',
-            padding: '12px 16px',
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            borderBottom: '1px solid rgba(255,255,255,0.1)',
-            zIndex: 20,
-            // Hide on desktop
-            '@media (min-width: 769px)': {
-              display: 'none'
-            }
-          }}>
-            <button 
-              onClick={() => setSidebarOpen(!sidebarOpen)}
-              style={{
-                background: 'none',
-                border: 'none',
-                fontSize: '24px',
-                cursor: 'pointer'
-              }}
-            >☰</button>
-            <h1 style={{
-              fontSize: '20px',
-              fontWeight: 'bold',
-              background: 'linear-gradient(135deg, #f0e6ff, #b8c8ff)',
-              WebkitBackgroundClip: 'text',
-              backgroundClip: 'text',
-              color: 'transparent'
-            }}>Inkoria</h1>
-            <div style={{ display: 'flex', gap: '16px' }}>
-              <span style={{ fontSize: '20px', cursor: 'pointer' }}>🔔</span>
-              <span style={{ fontSize: '20px', cursor: 'pointer' }}>✉️</span>
-            </div>
-          </div>
-          
-          {/* Mobile Sidebar Overlay */}
-          {sidebarOpen && (
-            <div style={{
-              position: 'fixed',
-              top: 0,
-              left: 0,
-              right: 0,
-              bottom: 0,
-              background: 'rgba(0,0,0,0.9)',
-              zIndex: 100,
-              padding: '20px'
-            }} onClick={() => setSidebarOpen(false)}>
-              <div style={{ padding: '20px' }} onClick={(e) => e.stopPropagation()}>
-                <h2 style={{ color: 'white', marginBottom: '20px' }}>Menu</h2>
-                {/* Add mobile menu items here */}
-              </div>
-            </div>
-          )}
           
           {/* Stories Row */}
           <div style={{
             background: 'rgba(0,0,0,0.4)',
-            padding: '12px 16px',
+            padding: '16px',
             overflowX: 'auto',
             whiteSpace: 'nowrap',
             display: 'flex',
@@ -345,12 +306,12 @@ const ForestLayout: React.FC = () => {
                 display: 'inline-flex',
                 flexDirection: 'column',
                 alignItems: 'center',
-                gap: '6px',
+                gap: '8px',
                 cursor: 'pointer'
               }}>
                 <div style={{
-                  width: '64px',
-                  height: '64px',
+                  width: '68px',
+                  height: '68px',
                   borderRadius: '50%',
                   background: story.isAdd 
                     ? 'linear-gradient(135deg, #667eea, #764ba2)'
@@ -361,19 +322,19 @@ const ForestLayout: React.FC = () => {
                   justifyContent: 'center'
                 }}>
                   <div style={{
-                    width: '60px',
-                    height: '60px',
+                    width: '64px',
+                    height: '64px',
                     borderRadius: '50%',
                     background: 'rgba(0,0,0,0.8)',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    fontSize: '24px'
+                    fontSize: '26px'
                   }}>
                     {story.isAdd ? '➕' : story.avatar}
                   </div>
                 </div>
-                <span style={{ fontSize: '11px', color: 'white' }}>{story.username}</span>
+                <span style={{ fontSize: '12px', color: 'white' }}>{story.username}</span>
               </div>
             ))}
           </div>
@@ -382,8 +343,8 @@ const ForestLayout: React.FC = () => {
           <div style={{
             background: 'rgba(20,30,45,0.4)',
             backdropFilter: 'blur(12px)',
-            margin: '12px 16px',
-            padding: '12px 16px',
+            margin: '16px',
+            padding: '16px',
             borderRadius: '24px',
             display: 'flex',
             alignItems: 'center',
@@ -391,14 +352,14 @@ const ForestLayout: React.FC = () => {
             border: '1px solid rgba(120,180,255,0.2)'
           }}>
             <div style={{
-              width: '40px',
-              height: '40px',
+              width: '44px',
+              height: '44px',
               borderRadius: '50%',
               background: 'linear-gradient(135deg, #667eea, #764ba2)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              fontSize: '18px'
+              fontSize: '20px'
             }}>🌙</div>
             <input
               type="text"
@@ -408,14 +369,14 @@ const ForestLayout: React.FC = () => {
                 background: 'transparent',
                 border: 'none',
                 color: 'white',
-                fontSize: '15px',
+                fontSize: '16px',
                 outline: 'none'
               }}
             />
-            <div style={{ display: 'flex', gap: '16px' }}>
-              <span style={{ fontSize: '20px', cursor: 'pointer' }}>📷</span>
-              <span style={{ fontSize: '20px', cursor: 'pointer' }}>🎬</span>
-              <span style={{ fontSize: '20px', cursor: 'pointer' }}>😊</span>
+            <div style={{ display: 'flex', gap: '20px' }}>
+              <span style={{ fontSize: '24px', cursor: 'pointer' }}>📷</span>
+              <span style={{ fontSize: '24px', cursor: 'pointer' }}>🎬</span>
+              <span style={{ fontSize: '24px', cursor: 'pointer' }}>😊</span>
             </div>
           </div>
           
@@ -424,8 +385,9 @@ const ForestLayout: React.FC = () => {
             <div key={post.id} style={{
               background: 'rgba(20,30,45,0.4)',
               backdropFilter: 'blur(12px)',
-              marginBottom: '12px',
-              borderBottom: '1px solid rgba(255,255,255,0.1)'
+              marginBottom: '16px',
+              borderRadius: '12px',
+              overflow: 'hidden'
             }}>
               {/* Post Header */}
               <div style={{
@@ -436,25 +398,25 @@ const ForestLayout: React.FC = () => {
               }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                   <div style={{
-                    width: '40px',
-                    height: '40px',
+                    width: '44px',
+                    height: '44px',
                     borderRadius: '50%',
                     background: 'linear-gradient(135deg, #667eea, #764ba2)',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    fontSize: '18px',
+                    fontSize: '20px',
                     fontWeight: 'bold'
                   }}>
                     {post.avatar}
                   </div>
                   <div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                      <span style={{ color: 'white', fontWeight: 'bold', fontSize: '14px' }}>{post.username}</span>
-                      <span style={{ color: 'rgba(255,255,255,0.5)', fontSize: '10px' }}>•</span>
-                      <span style={{ color: 'rgba(255,255,255,0.5)', fontSize: '10px' }}>{post.timeAgo}</span>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <span style={{ color: 'white', fontWeight: 'bold', fontSize: '15px' }}>{post.username}</span>
+                      <span style={{ color: 'rgba(255,255,255,0.5)', fontSize: '11px' }}>•</span>
+                      <span style={{ color: 'rgba(255,255,255,0.5)', fontSize: '11px' }}>{post.timeAgo}</span>
                     </div>
-                    <div style={{ color: 'rgba(255,255,255,0.6)', fontSize: '11px' }}>{post.location}</div>
+                    <div style={{ color: 'rgba(255,255,255,0.6)', fontSize: '12px' }}>{post.location}</div>
                   </div>
                 </div>
                 <span style={{ fontSize: '20px', color: 'white', cursor: 'pointer' }}>⋯</span>
@@ -467,38 +429,52 @@ const ForestLayout: React.FC = () => {
                 backgroundImage: `url(${post.image})`,
                 backgroundSize: 'cover',
                 backgroundPosition: 'center',
-                cursor: 'pointer'
-              }} />
+                cursor: 'pointer',
+                position: 'relative'
+              }}>
+                <div style={{
+                  position: 'absolute',
+                  bottom: '12px',
+                  right: '12px',
+                  background: 'rgba(0,0,0,0.6)',
+                  padding: '4px 8px',
+                  borderRadius: '20px',
+                  fontSize: '12px',
+                  color: 'white'
+                }}>
+                  1/{posts.length}
+                </div>
+              </div>
               
               {/* Engagement Buttons */}
               <div style={{
-                padding: '8px 16px',
+                padding: '12px 16px',
                 display: 'flex',
                 justifyContent: 'space-between',
                 alignItems: 'center'
               }}>
-                <div style={{ display: 'flex', gap: '16px' }}>
+                <div style={{ display: 'flex', gap: '20px' }}>
                   <button 
                     onClick={() => handleLike(post.id)}
                     style={{
                       background: 'none',
                       border: 'none',
-                      fontSize: '24px',
+                      fontSize: '26px',
                       cursor: 'pointer',
                       color: liked[post.id] ? '#ff6b6b' : 'white'
                     }}
                   >
                     {liked[post.id] ? '❤️' : '🤍'}
                   </button>
-                  <button style={{ background: 'none', border: 'none', fontSize: '24px', cursor: 'pointer' }}>💬</button>
-                  <button style={{ background: 'none', border: 'none', fontSize: '24px', cursor: 'pointer' }}>📤</button>
+                  <button style={{ background: 'none', border: 'none', fontSize: '26px', cursor: 'pointer' }}>💬</button>
+                  <button style={{ background: 'none', border: 'none', fontSize: '26px', cursor: 'pointer' }}>📤</button>
                 </div>
                 <button 
                   onClick={() => handleSave(post.id)}
                   style={{
                     background: 'none',
                     border: 'none',
-                    fontSize: '24px',
+                    fontSize: '26px',
                     cursor: 'pointer',
                     color: saved[post.id] ? '#feca57' : 'white'
                   }}
@@ -510,7 +486,7 @@ const ForestLayout: React.FC = () => {
               {/* Likes Count */}
               <div style={{ padding: '0 16px', marginBottom: '8px' }}>
                 <span style={{ color: 'white', fontWeight: 'bold', fontSize: '14px' }}>
-                  {liked[post.id] ? post.likes + 1 : post.likes} likes
+                  {liked[post.id] ? post.likes + 1 : post.likes.toLocaleString()} likes
                 </span>
               </div>
               
@@ -523,17 +499,20 @@ const ForestLayout: React.FC = () => {
               
               {/* Comments */}
               <div style={{ padding: '0 16px', marginBottom: '12px' }}>
-                <span style={{ color: 'rgba(255,255,255,0.5)', fontSize: '12px', cursor: 'pointer' }}>
+                <span style={{ color: 'rgba(255,255,255,0.5)', fontSize: '13px', cursor: 'pointer', fontWeight: '500' }}>
                   View all {post.comments} comments
                 </span>
                 {post.commentsList.map((comment, idx) => (
-                  <div key={idx} style={{ marginTop: '8px' }}>
-                    <span style={{ color: 'white', fontWeight: 'bold', fontSize: '13px' }}>{comment.username}</span>
-                    <span style={{ color: 'white', fontSize: '13px', marginLeft: '8px' }}>{comment.comment}</span>
+                  <div key={idx} style={{ marginTop: '10px' }}>
+                    <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px', flexWrap: 'wrap' }}>
+                      <span style={{ color: 'white', fontWeight: 'bold', fontSize: '13px' }}>{comment.username}</span>
+                      <span style={{ color: 'white', fontSize: '13px' }}>{comment.comment}</span>
+                      <span style={{ color: 'rgba(255,255,255,0.4)', fontSize: '11px' }}>{comment.timeAgo}</span>
+                    </div>
                     {comment.replies && (
-                      <div style={{ marginLeft: '32px', marginTop: '4px' }}>
-                        <span style={{ color: 'rgba(255,255,255,0.4)', fontSize: '11px', cursor: 'pointer' }}>
-                          {comment.replies} replies
+                      <div style={{ marginLeft: '0px', marginTop: '4px' }}>
+                        <span style={{ color: 'rgba(255,255,255,0.4)', fontSize: '12px', cursor: 'pointer' }}>
+                          {comment.replies} {comment.replies === 1 ? 'reply' : 'replies'}
                         </span>
                       </div>
                     )}
@@ -546,9 +525,10 @@ const ForestLayout: React.FC = () => {
                 padding: '12px 16px',
                 borderTop: '1px solid rgba(255,255,255,0.1)',
                 display: 'flex',
-                gap: '12px'
+                gap: '12px',
+                alignItems: 'center'
               }}>
-                <span style={{ fontSize: '20px' }}>😊</span>
+                <span style={{ fontSize: '20px', cursor: 'pointer' }}>😊</span>
                 <input
                   type="text"
                   placeholder="Add a comment..."
@@ -566,37 +546,37 @@ const ForestLayout: React.FC = () => {
                   border: 'none',
                   color: '#7c9cff',
                   cursor: 'pointer',
-                  fontWeight: 'bold'
+                  fontWeight: 'bold',
+                  fontSize: '14px'
                 }}>Post</button>
               </div>
             </div>
           ))}
-          
-          {/* Bottom Navigation - Mobile Only */}
-          <div style={{
-            position: 'fixed',
-            bottom: 0,
-            left: 0,
-            right: 0,
-            maxWidth: '600px',
-            margin: '0 auto',
-            background: 'rgba(0,0,0,0.9)',
-            backdropFilter: 'blur(20px)',
-            display: 'flex',
-            justifyContent: 'space-around',
-            padding: '12px 16px',
-            borderTop: '1px solid rgba(255,255,255,0.1)',
-            zIndex: 20,
-            // Hide on desktop
-            '@media (min-width: 769px)': {
-              display: 'none'
-            }
-          }}>
-            <span style={{ fontSize: '24px', cursor: 'pointer' }}>🏠</span>
-            <span style={{ fontSize: '24px', cursor: 'pointer' }}>🔍</span>
-            <span style={{ fontSize: '24px', cursor: 'pointer' }}>✍️</span>
-            <span style={{ fontSize: '24px', cursor: 'pointer' }}>❤️</span>
-            <span style={{ fontSize: '24px', cursor: 'pointer' }}>👤</span>
+        </div>
+        
+        {/* RIGHT SIDEBAR - Empty for now, matches reference */}
+        <div style={{
+          width: '280px',
+          position: 'sticky',
+          top: 0,
+          height: '100vh',
+          background: 'rgba(0,0,0,0.3)',
+          backdropFilter: 'blur(20px)',
+          borderLeft: '1px solid rgba(255,255,255,0.1)',
+          padding: '24px 16px',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '20px'
+        }}>
+          {/* Trending section could go here */}
+          <div>
+            <h4 style={{ color: 'rgba(255,255,255,0.5)', fontSize: '12px', marginBottom: '12px' }}>TRENDING</h4>
+            <div style={{ color: 'rgba(255,255,255,0.8)', fontSize: '13px' }}>
+              #GoldenHour
+            </div>
+            <div style={{ color: 'rgba(255,255,255,0.6)', fontSize: '11px', marginTop: '4px' }}>
+              24.5K posts
+            </div>
           </div>
         </div>
       </div>
