@@ -1,35 +1,67 @@
 import React, { useState } from 'react';
 
 const ForestLayout: React.FC = () => {
-  const [selectedChat, setSelectedChat] = useState<string | null>('Sarah Meyer');
-  const [mobileView, setMobileView] = useState<'profile' | 'chat' | 'conversations'>('conversations');
-  
-  // Sample conversations
-  const conversations = [
-    { id: 1, name: 'Sarah Meyer', message: 'Hey are you writing tonight?', time: '2m', unread: true, avatar: 'S' },
-    { id: 2, name: 'LovableWriter', message: 'Continue Writing...', time: '1h', unread: false, avatar: 'L' },
-    { id: 3, name: 'ElaraWrites', message: 'I loved your new story!', time: '3h', unread: true, avatar: 'E' },
-    { id: 4, name: 'AlexKnight', message: 'That was an amazing twist!', time: '5h', unread: false, avatar: 'A' },
-    { id: 5, name: 'StoryDreamer', message: 'New chapter!', time: '1d', unread: false, avatar: 'S' },
-  ];
-  
-  // Sample messages for selected chat
-  const messages = [
-    { id: 1, sender: 'Sarah Meyer', text: 'Hey are you writing tonight?', time: '2:30 PM', isOwn: false },
-    { id: 2, sender: 'You', text: 'Yes! Working on the new chapter', time: '2:31 PM', isOwn: true },
-    { id: 3, sender: 'Sarah Meyer', text: 'Can\'t wait to read it!', time: '2:32 PM', isOwn: false },
-    { id: 4, sender: 'You', text: 'I\'ll share it when it\'s ready 🌙✨', time: '2:33 PM', isOwn: true },
-    { id: 5, sender: 'Sarah Meyer', text: 'The forest theme looks amazing btw!', time: '2:34 PM', isOwn: false },
+  const [liked, setLiked] = useState<{[key: number]: boolean}>({});
+  const [saved, setSaved] = useState<{[key: number]: boolean}>({});
+
+  const posts = [
+    {
+      id: 1,
+      username: 'jav.e',
+      avatar: 'J',
+      location: 'San Francisco, CA',
+      timeAgo: '3 hours ago',
+      image: 'https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=600&auto=format',
+      caption: 'Sunset hike at Battery Hill\nViews like this never get old!',
+      hashtags: '#SanFrancisco #Hiking #GoldenHour',
+      likes: 24500,
+      comments: 342,
+    },
+    {
+      id: 2,
+      username: 'travelwithlena',
+      avatar: 'L',
+      location: 'Redwood Forest',
+      timeAgo: '5 hours ago',
+      image: 'https://images.unsplash.com/photo-1448375240586-882707db888b?w=600&auto=format',
+      caption: 'Walking through ancient trees 🌲✨',
+      hashtags: '#Redwoods #Nature #Magic',
+      likes: 12800,
+      comments: 89,
+    },
+    {
+      id: 3,
+      username: 'sarah.w',
+      avatar: 'S',
+      location: 'Mountain Peak',
+      timeAgo: '1 day ago',
+      image: 'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?w=600&auto=format',
+      caption: 'Found the perfect spot to watch the sunrise 🌄',
+      hashtags: '#Sunrise #Adventure #NatureLover',
+      likes: 8900,
+      comments: 156,
+    }
   ];
 
-  // Handle chat selection on mobile
-  const handleSelectChat = (name: string) => {
-    setSelectedChat(name);
-    setMobileView('chat');
+  const stories = [
+    { username: 'Your Story', avatar: 'Y', isAdd: true },
+    { username: 'jav.e', avatar: 'J' },
+    { username: 'sarah.w', avatar: 'S' },
+    { username: 'mike_95', avatar: 'M' },
+    { username: 'travelwithlena', avatar: 'L' },
+    { username: 'DevPatel', avatar: 'D' },
+  ];
+
+  const handleLike = (postId: number) => {
+    setLiked(prev => ({ ...prev, [postId]: !prev[postId] }));
+  };
+
+  const handleSave = (postId: number) => {
+    setSaved(prev => ({ ...prev, [postId]: !prev[postId] }));
   };
 
   return (
-    <div style={{ minHeight: '100vh', position: 'relative' }}>
+    <div style={{ minHeight: '100vh', position: 'relative', background: '#000' }}>
       {/* Forest Background */}
       <div style={{
         position: 'fixed',
@@ -51,412 +83,299 @@ const ForestLayout: React.FC = () => {
         left: 0,
         width: '100%',
         height: '100%',
-        background: 'rgba(0, 0, 0, 0.6)',
+        background: 'rgba(0, 0, 0, 0.75)',
         zIndex: 1
       }} />
       
-      {/* Main Layout - Desktop: 3 columns, Mobile: Stacked */}
+      {/* Main Feed Container */}
       <div style={{
         position: 'relative',
         zIndex: 10,
-        display: 'flex',
-        flexDirection: 'column',
-        height: '100vh',
-        maxWidth: '1600px',
+        maxWidth: '600px',
         margin: '0 auto',
-        padding: '20px',
-        gap: '20px'
+        padding: '0 0 80px 0',
+        minHeight: '100vh'
       }}>
         
-        {/* Desktop View: 3 columns side by side */}
+        {/* Header */}
         <div style={{
+          position: 'sticky',
+          top: 0,
+          background: 'rgba(0,0,0,0.8)',
+          backdropFilter: 'blur(20px)',
+          padding: '12px 16px',
           display: 'flex',
-          gap: '20px',
-          height: '100%',
-          flexDirection: 'row' as const,
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          borderBottom: '1px solid rgba(255,255,255,0.1)',
+          zIndex: 20
         }}>
-          
-          {/* LEFT COLUMN - Profile */}
-          <div style={{
-            width: '280px',
-            background: 'rgba(20,30,45,0.4)',
-            backdropFilter: 'blur(12px)',
-            borderRadius: '24px',
-            border: '1px solid rgba(120,180,255,0.3)',
-            padding: '24px',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '20px',
-            overflowY: 'auto',
-            // Mobile: hide when not in profile view
-            '@media (max-width: 768px)': {
-              display: mobileView === 'profile' ? 'flex' : 'none',
-              width: '100%'
-            }
-          }}>
-            {/* Back button for mobile */}
-            <button 
-              onClick={() => setMobileView('conversations')}
-              style={{
-                display: 'none',
-                '@media (max-width: 768px)': {
-                  display: 'block',
-                  background: 'rgba(255,255,255,0.1)',
-                  border: 'none',
-                  padding: '8px',
-                  borderRadius: '8px',
-                  color: 'white',
-                  cursor: 'pointer',
-                  marginBottom: '10px'
-                }
-              }}
-            >
-              ← Back
-            </button>
-            
-            {/* User Avatar */}
-            <div style={{ textAlign: 'center' }}>
+          <h1 style={{
+            fontSize: '24px',
+            fontWeight: 'bold',
+            background: 'linear-gradient(135deg, #f0e6ff, #b8c8ff)',
+            WebkitBackgroundClip: 'text',
+            backgroundClip: 'text',
+            color: 'transparent'
+          }}>Inkoria</h1>
+          <div style={{ display: 'flex', gap: '20px' }}>
+            <span style={{ fontSize: '24px', cursor: 'pointer' }}>🔔</span>
+            <span style={{ fontSize: '24px', cursor: 'pointer' }}>✉️</span>
+          </div>
+        </div>
+        
+        {/* Stories Row */}
+        <div style={{
+          background: 'rgba(0,0,0,0.4)',
+          padding: '12px 16px',
+          overflowX: 'auto',
+          whiteSpace: 'nowrap',
+          display: 'flex',
+          gap: '16px',
+          borderBottom: '1px solid rgba(255,255,255,0.1)'
+        }}>
+          {stories.map((story, index) => (
+            <div key={index} style={{
+              display: 'inline-flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              gap: '6px',
+              cursor: 'pointer'
+            }}>
               <div style={{
-                width: '100px',
-                height: '100px',
-                background: 'linear-gradient(135deg, #667eea, #764ba2)',
+                width: '64px',
+                height: '64px',
                 borderRadius: '50%',
-                margin: '0 auto 16px',
+                background: story.isAdd 
+                  ? 'linear-gradient(135deg, #667eea, #764ba2)'
+                  : 'linear-gradient(135deg, #ff6b6b, #feca57)',
+                padding: '2px',
                 display: 'flex',
                 alignItems: 'center',
-                justifyContent: 'center',
-                fontSize: '48px',
-                boxShadow: '0 0 20px rgba(100,150,255,0.4)'
+                justifyContent: 'center'
               }}>
-                🌙
+                <div style={{
+                  width: '60px',
+                  height: '60px',
+                  borderRadius: '50%',
+                  background: 'rgba(0,0,0,0.8)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  fontSize: '24px'
+                }}>
+                  {story.isAdd ? '➕' : story.avatar}
+                </div>
               </div>
-              <h2 style={{ color: 'white', fontSize: '20px', marginBottom: '4px' }}>LovableWriter</h2>
-              <p style={{ color: 'rgba(255,255,255,0.6)', fontSize: '12px' }}>✨ Storyteller ✨</p>
+              <span style={{ fontSize: '11px', color: 'white' }}>{story.username}</span>
             </div>
-            
-            {/* Profile Stats */}
-            <div style={{
-              display: 'flex',
-              justifyContent: 'space-around',
-              padding: '16px 0',
-              borderTop: '1px solid rgba(255,255,255,0.1)',
-              borderBottom: '1px solid rgba(255,255,255,0.1)'
-            }}>
-              <div style={{ textAlign: 'center' }}>
-                <div style={{ color: 'white', fontWeight: 'bold', fontSize: '18px' }}>1.2k</div>
-                <div style={{ color: 'rgba(255,255,255,0.5)', fontSize: '11px' }}>Followers</div>
-              </div>
-              <div style={{ textAlign: 'center' }}>
-                <div style={{ color: 'white', fontWeight: 'bold', fontSize: '18px' }}>234</div>
-                <div style={{ color: 'rgba(255,255,255,0.5)', fontSize: '11px' }}>Following</div>
-              </div>
-              <div style={{ textAlign: 'center' }}>
-                <div style={{ color: 'white', fontWeight: 'bold', fontSize: '18px' }}>47</div>
-                <div style={{ color: 'rgba(255,255,255,0.5)', fontSize: '11px' }}>Stories</div>
-              </div>
-            </div>
-            
-            {/* Navigation Links */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-              <a href="/write" style={{
-                padding: '10px 16px',
-                background: 'rgba(100,150,255,0.2)',
-                borderRadius: '12px',
-                color: 'white',
-                textDecoration: 'none',
-                textAlign: 'center'
-              }}>✍️ Write New Story</a>
-              <a href="/explore" style={{
-                padding: '10px 16px',
-                background: 'rgba(255,255,255,0.05)',
-                borderRadius: '12px',
-                color: 'rgba(255,255,255,0.8)',
-                textDecoration: 'none',
-                textAlign: 'center'
-              }}>🔍 Explore Stories</a>
-              <a href="/profile" style={{
-                padding: '10px 16px',
-                background: 'rgba(255,255,255,0.05)',
-                borderRadius: '12px',
-                color: 'rgba(255,255,255,0.8)',
-                textDecoration: 'none',
-                textAlign: 'center'
-              }}>👤 Edit Profile</a>
-            </div>
-          </div>
-          
-          {/* CENTER COLUMN - Chat Messages */}
+          ))}
+        </div>
+        
+        {/* Create Post Bar */}
+        <div style={{
+          background: 'rgba(20,30,45,0.4)',
+          backdropFilter: 'blur(12px)',
+          margin: '12px 16px',
+          padding: '12px 16px',
+          borderRadius: '24px',
+          display: 'flex',
+          alignItems: 'center',
+          gap: '12px',
+          border: '1px solid rgba(120,180,255,0.2)'
+        }}>
           <div style={{
-            flex: 1,
+            width: '40px',
+            height: '40px',
+            borderRadius: '50%',
+            background: 'linear-gradient(135deg, #667eea, #764ba2)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            fontSize: '18px'
+          }}>🌙</div>
+          <input
+            type="text"
+            placeholder="What's on your mind?"
+            style={{
+              flex: 1,
+              background: 'transparent',
+              border: 'none',
+              color: 'white',
+              fontSize: '15px',
+              outline: 'none'
+            }}
+          />
+          <div style={{ display: 'flex', gap: '16px' }}>
+            <span style={{ fontSize: '20px', cursor: 'pointer' }}>📷</span>
+            <span style={{ fontSize: '20px', cursor: 'pointer' }}>🎬</span>
+            <span style={{ fontSize: '20px', cursor: 'pointer' }}>😊</span>
+          </div>
+        </div>
+        
+        {/* Posts Feed */}
+        {posts.map((post) => (
+          <div key={post.id} style={{
             background: 'rgba(20,30,45,0.4)',
             backdropFilter: 'blur(12px)',
-            borderRadius: '24px',
-            border: '1px solid rgba(120,180,255,0.3)',
-            display: 'flex',
-            flexDirection: 'column',
-            overflow: 'hidden',
-            // Mobile: show only when in chat view
-            '@media (max-width: 768px)': {
-              display: mobileView === 'chat' ? 'flex' : 'none',
-              width: '100%'
-            }
+            marginBottom: '12px',
+            borderBottom: '1px solid rgba(255,255,255,0.1)'
           }}>
-            {/* Chat Header with back button for mobile */}
+            {/* Post Header */}
             <div style={{
-              padding: '20px 24px',
-              borderBottom: '1px solid rgba(255,255,255,0.1)',
+              padding: '12px 16px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between'
+            }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                <div style={{
+                  width: '40px',
+                  height: '40px',
+                  borderRadius: '50%',
+                  background: 'linear-gradient(135deg, #667eea, #764ba2)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  fontSize: '18px',
+                  fontWeight: 'bold'
+                }}>
+                  {post.avatar}
+                </div>
+                <div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <span style={{ color: 'white', fontWeight: 'bold', fontSize: '14px' }}>{post.username}</span>
+                    <span style={{ color: 'rgba(255,255,255,0.5)', fontSize: '10px' }}>•</span>
+                    <span style={{ color: 'rgba(255,255,255,0.5)', fontSize: '10px' }}>{post.timeAgo}</span>
+                  </div>
+                  <div style={{ color: 'rgba(255,255,255,0.6)', fontSize: '11px' }}>{post.location}</div>
+                </div>
+              </div>
+              <span style={{ fontSize: '20px', color: 'white', cursor: 'pointer' }}>⋯</span>
+            </div>
+            
+            {/* Post Image */}
+            <div style={{
+              width: '100%',
+              aspectRatio: '1 / 1',
+              backgroundImage: `url(${post.image})`,
+              backgroundSize: 'cover',
+              backgroundPosition: 'center',
+              cursor: 'pointer'
+            }} />
+            
+            {/* Engagement Buttons */}
+            <div style={{
+              padding: '8px 16px',
               display: 'flex',
               justifyContent: 'space-between',
               alignItems: 'center'
             }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+              <div style={{ display: 'flex', gap: '16px' }}>
                 <button 
-                  onClick={() => setMobileView('conversations')}
+                  onClick={() => handleLike(post.id)}
                   style={{
-                    display: 'none',
-                    '@media (max-width: 768px)': {
-                      display: 'block',
-                      background: 'rgba(255,255,255,0.1)',
-                      border: 'none',
-                      padding: '8px',
-                      borderRadius: '8px',
-                      color: 'white',
-                      cursor: 'pointer',
-                      fontSize: '18px'
-                    }
+                    background: 'none',
+                    border: 'none',
+                    fontSize: '24px',
+                    cursor: 'pointer',
+                    color: liked[post.id] ? '#ff6b6b' : 'white'
                   }}
                 >
-                  ←
+                  {liked[post.id] ? '❤️' : '🤍'}
                 </button>
-                <div>
-                  <h3 style={{ color: 'white', fontSize: '18px', marginBottom: '4px' }}>{selectedChat}</h3>
-                  <p style={{ color: 'rgba(255,255,255,0.5)', fontSize: '12px' }}>Online • Typing...</p>
-                </div>
+                <button style={{ background: 'none', border: 'none', fontSize: '24px', cursor: 'pointer' }}>💬</button>
+                <button style={{ background: 'none', border: 'none', fontSize: '24px', cursor: 'pointer' }}>📤</button>
               </div>
-              <div style={{ display: 'flex', gap: '12px' }}>
-                <button style={{
-                  background: 'rgba(255,255,255,0.05)',
+              <button 
+                onClick={() => handleSave(post.id)}
+                style={{
+                  background: 'none',
                   border: 'none',
-                  padding: '8px',
-                  borderRadius: '8px',
+                  fontSize: '24px',
                   cursor: 'pointer',
-                  fontSize: '18px'
-                }}>📞</button>
-                <button style={{
-                  background: 'rgba(255,255,255,0.05)',
-                  border: 'none',
-                  padding: '8px',
-                  borderRadius: '8px',
-                  cursor: 'pointer',
-                  fontSize: '18px'
-                }}>🎥</button>
-              </div>
+                  color: saved[post.id] ? '#feca57' : 'white'
+                }}
+              >
+                {saved[post.id] ? '📌' : '🔖'}
+              </button>
             </div>
             
-            {/* Messages Area */}
-            <div style={{
-              flex: 1,
-              overflowY: 'auto',
-              padding: '20px 24px',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '16px'
-            }}>
-              {messages.map((msg) => (
-                <div key={msg.id} style={{
-                  display: 'flex',
-                  justifyContent: msg.isOwn ? 'flex-end' : 'flex-start'
-                }}>
-                  <div style={{
-                    maxWidth: '70%',
-                    background: msg.isOwn ? 'rgba(100,150,255,0.3)' : 'rgba(255,255,255,0.1)',
-                    padding: '12px 16px',
-                    borderRadius: msg.isOwn ? '20px 20px 4px 20px' : '20px 20px 20px 4px',
-                    border: `1px solid ${msg.isOwn ? 'rgba(100,150,255,0.5)' : 'rgba(255,255,255,0.2)'}`
-                  }}>
-                    <p style={{ color: 'white', fontSize: '14px', marginBottom: '4px' }}>{msg.text}</p>
-                    <p style={{ color: 'rgba(255,255,255,0.4)', fontSize: '10px', textAlign: 'right' }}>{msg.time}</p>
-                  </div>
-                </div>
-              ))}
+            {/* Likes Count */}
+            <div style={{ padding: '0 16px', marginBottom: '8px' }}>
+              <span style={{ color: 'white', fontWeight: 'bold', fontSize: '14px' }}>
+                {liked[post.id] ? post.likes + 1 : post.likes} likes
+              </span>
             </div>
             
-            {/* Message Input */}
+            {/* Caption */}
+            <div style={{ padding: '0 16px', marginBottom: '8px' }}>
+              <span style={{ color: 'white', fontWeight: 'bold', fontSize: '14px' }}>{post.username}</span>
+              <span style={{ color: 'white', fontSize: '14px', marginLeft: '8px' }}>{post.caption}</span>
+              <div style={{ color: '#7c9cff', fontSize: '12px', marginTop: '4px' }}>{post.hashtags}</div>
+            </div>
+            
+            {/* Comments Link */}
+            <div style={{ padding: '0 16px', marginBottom: '12px' }}>
+              <span style={{ color: 'rgba(255,255,255,0.5)', fontSize: '12px', cursor: 'pointer' }}>
+                View all {post.comments} comments
+              </span>
+            </div>
+            
+            {/* Add Comment */}
             <div style={{
-              padding: '16px 24px',
+              padding: '12px 16px',
               borderTop: '1px solid rgba(255,255,255,0.1)',
               display: 'flex',
               gap: '12px'
             }}>
+              <span style={{ fontSize: '20px' }}>😊</span>
               <input
                 type="text"
-                placeholder="Write a magical message..."
+                placeholder="Add a comment..."
                 style={{
                   flex: 1,
-                  background: 'rgba(255,255,255,0.1)',
-                  border: '1px solid rgba(255,255,255,0.2)',
-                  borderRadius: '24px',
-                  padding: '12px 20px',
+                  background: 'transparent',
+                  border: 'none',
                   color: 'white',
                   fontSize: '14px',
                   outline: 'none'
                 }}
               />
               <button style={{
-                background: 'linear-gradient(135deg, rgba(100,150,255,0.5), rgba(80,100,160,0.5))',
-                border: '1px solid rgba(100,150,255,0.5)',
-                padding: '10px 20px',
-                borderRadius: '24px',
-                color: 'white',
-                cursor: 'pointer'
-              }}>Send ✨</button>
+                background: 'none',
+                border: 'none',
+                color: '#7c9cff',
+                cursor: 'pointer',
+                fontWeight: 'bold'
+              }}>Post</button>
             </div>
           </div>
-          
-          {/* RIGHT COLUMN - Chat List / Conversations */}
-          <div style={{
-            width: '320px',
-            background: 'rgba(20,30,45,0.4)',
-            backdropFilter: 'blur(12px)',
-            borderRadius: '24px',
-            border: '1px solid rgba(120,180,255,0.3)',
-            display: 'flex',
-            flexDirection: 'column',
-            overflow: 'hidden',
-            // Mobile: show only when in conversations view
-            '@media (max-width: 768px)': {
-              display: mobileView === 'conversations' ? 'flex' : 'none',
-              width: '100%'
-            }
-          }}>
-            {/* Search */}
-            <div style={{ padding: '20px' }}>
-              <input
-                type="text"
-                placeholder="Search conversations..."
-                style={{
-                  width: '100%',
-                  background: 'rgba(255,255,255,0.1)',
-                  border: '1px solid rgba(255,255,255,0.2)',
-                  borderRadius: '24px',
-                  padding: '10px 16px',
-                  color: 'white',
-                  fontSize: '13px',
-                  outline: 'none'
-                }}
-              />
-            </div>
-            
-            {/* Profile button for mobile */}
-            <button 
-              onClick={() => setMobileView('profile')}
-              style={{
-                display: 'none',
-                '@media (max-width: 768px)': {
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '12px',
-                  margin: '0 12px 12px 12px',
-                  padding: '12px',
-                  background: 'rgba(100,150,255,0.2)',
-                  border: '1px solid rgba(100,150,255,0.3)',
-                  borderRadius: '16px',
-                  color: 'white',
-                  cursor: 'pointer'
-                }
-              }}
-            >
-              <div style={{
-                width: '40px',
-                height: '40px',
-                background: 'linear-gradient(135deg, #667eea, #764ba2)',
-                borderRadius: '50%',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                fontSize: '20px'
-              }}>🌙</div>
-              <div style={{ flex: 1, textAlign: 'left' }}>
-                <div style={{ fontWeight: 'bold' }}>LovableWriter</div>
-                <div style={{ fontSize: '12px', color: 'rgba(255,255,255,0.6)' }}>View Profile →</div>
-              </div>
-            </button>
-            
-            {/* Conversations List */}
-            <div style={{ flex: 1, overflowY: 'auto', padding: '0 12px 12px 12px' }}>
-              {conversations.map((conv) => (
-                <div
-                  key={conv.id}
-                  onClick={() => handleSelectChat(conv.name)}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '12px',
-                    padding: '12px',
-                    borderRadius: '16px',
-                    marginBottom: '8px',
-                    cursor: 'pointer',
-                    background: selectedChat === conv.name && mobileView !== 'conversations' ? 'rgba(100,150,255,0.2)' : 'transparent',
-                    transition: 'all 0.2s'
-                  }}
-                  onMouseEnter={(e) => {
-                    if (selectedChat !== conv.name) {
-                      e.currentTarget.style.background = 'rgba(255,255,255,0.05)';
-                    }
-                  }}
-                  onMouseLeave={(e) => {
-                    if (selectedChat !== conv.name) {
-                      e.currentTarget.style.background = 'transparent';
-                    }
-                  }}
-                >
-                  <div style={{
-                    width: '48px',
-                    height: '48px',
-                    background: 'linear-gradient(135deg, #667eea, #764ba2)',
-                    borderRadius: '50%',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    fontSize: '20px',
-                    fontWeight: 'bold',
-                    color: 'white'
-                  }}>
-                    {conv.avatar}
-                  </div>
-                  <div style={{ flex: 1 }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
-                      <span style={{ color: 'white', fontWeight: conv.unread ? 'bold' : 'normal', fontSize: '14px' }}>{conv.name}</span>
-                      <span style={{ color: 'rgba(255,255,255,0.4)', fontSize: '10px' }}>{conv.time}</span>
-                    </div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <span style={{ color: 'rgba(255,255,255,0.6)', fontSize: '12px' }}>{conv.message}</span>
-                      {conv.unread && (
-                        <span style={{
-                          width: '8px',
-                          height: '8px',
-                          background: '#7c9cff',
-                          borderRadius: '50%',
-                          display: 'inline-block'
-                        }} />
-                      )}
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
+        ))}
+        
+        {/* Bottom Navigation */}
+        <div style={{
+          position: 'fixed',
+          bottom: 0,
+          left: 0,
+          right: 0,
+          maxWidth: '600px',
+          margin: '0 auto',
+          background: 'rgba(0,0,0,0.9)',
+          backdropFilter: 'blur(20px)',
+          display: 'flex',
+          justifyContent: 'space-around',
+          padding: '12px 16px',
+          borderTop: '1px solid rgba(255,255,255,0.1)',
+          zIndex: 20
+        }}>
+          <span style={{ fontSize: '24px', cursor: 'pointer' }}>🏠</span>
+          <span style={{ fontSize: '24px', cursor: 'pointer' }}>🔍</span>
+          <span style={{ fontSize: '24px', cursor: 'pointer' }}>✍️</span>
+          <span style={{ fontSize: '24px', cursor: 'pointer' }}>❤️</span>
+          <span style={{ fontSize: '24px', cursor: 'pointer' }}>👤</span>
         </div>
       </div>
-      
-      {/* Add media query styles */}
-      <style>{`
-        @media (max-width: 768px) {
-          .desktop-only {
-            display: none;
-          }
-        }
-      `}</style>
     </div>
   );
 };
