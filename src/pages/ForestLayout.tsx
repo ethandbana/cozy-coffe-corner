@@ -6,7 +6,10 @@ import {
   ArrowLeft, Check, Globe, Lock, Upload,
   Bell, HelpCircle, Camera, Image, Video as VideoIcon,
   Smile, Paperclip, Mic, Trash2, Edit2, CheckCircle,
-  Clock, Users, TrendingUp, Calendar, Star, Zap
+  Clock, Users, TrendingUp, Calendar, Star, Zap,
+  Eye, EyeOff, Shield, AlertTriangle, Download, Music,
+  Gift, Flag, Volume2, VolumeX, Maximize2, Minimize2,
+  Play, Pause, File, FileText, FileImage, FileVideo
 } from 'lucide-react';
 
 const ForestLayout: React.FC = () => {
@@ -22,7 +25,9 @@ const ForestLayout: React.FC = () => {
     followers: 1247,
     following: 234,
     stories: 47,
-    isPrivate: false
+    isPrivate: false,
+    verified: true,
+    phone: '+1 234 567 8900'
   });
 
   // ============ POSTS STATE ============
@@ -40,8 +45,8 @@ const ForestLayout: React.FC = () => {
       hashtags: '#SanFrancisco #Hiking #GoldenHour',
       likes: 24500,
       comments: [
-        { id: 1, username: 'sarah.w', text: 'Stunning shot! 🌅', time: '2h ago', likes: 12 },
-        { id: 2, username: 'mike_95', text: 'Beautiful view!', time: '1h ago', likes: 3 }
+        { id: 1, username: 'sarah.w', text: 'Stunning shot! 🌅', time: '2h ago', likes: 12, gif: null, video: null },
+        { id: 2, username: 'mike_95', text: 'Beautiful view!', time: '1h ago', likes: 3, gif: null, video: null }
       ],
       liked: false,
       saved: false
@@ -59,25 +64,7 @@ const ForestLayout: React.FC = () => {
       hashtags: '#Redwoods #Nature #Magic',
       likes: 12800,
       comments: [
-        { id: 1, username: 'jav.e', text: 'So magical! ✨', time: '3h ago', likes: 5 }
-      ],
-      liked: false,
-      saved: false
-    },
-    {
-      id: 3,
-      userId: 4,
-      username: 'sarah.w',
-      userAvatar: 'S',
-      userImage: null,
-      location: 'Mountain Peak',
-      timeAgo: '1 day ago',
-      image: 'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?w=600&auto=format',
-      caption: 'Found the perfect spot to watch the sunrise 🌄',
-      hashtags: '#Sunrise #Adventure #NatureLover',
-      likes: 8900,
-      comments: [
-        { id: 1, username: 'mike_95', text: 'Amazing shot!', time: '12h ago', likes: 2 }
+        { id: 1, username: 'jav.e', text: 'So magical! ✨', time: '3h ago', likes: 5, gif: null, video: null }
       ],
       liked: false,
       saved: false
@@ -86,15 +73,15 @@ const ForestLayout: React.FC = () => {
 
   // ============ STORIES STATE ============
   const [stories, setStories] = useState([
-    { id: 1, username: 'Your Story', avatar: '🌙', isAdd: true, viewed: false, image: null },
-    { id: 2, username: 'jav.e', avatar: 'J', image: null, viewed: false, time: '2h ago' },
-    { id: 3, username: 'sarah.w', avatar: 'S', image: null, viewed: false, time: '3h ago' },
-    { id: 4, username: 'mike_95', avatar: 'M', image: null, viewed: true, time: '1d ago' },
-    { id: 5, username: 'travelwithlena', avatar: 'L', image: null, viewed: false, time: '5h ago' },
+    { id: 1, username: 'Your Story', avatar: '🌙', isAdd: true, viewed: false, image: null, viewers: [] as string[], likes: [] as string[] },
+    { id: 2, username: 'jav.e', avatar: 'J', image: null, viewed: false, time: '2h ago', viewers: ['sarah.w', 'mike_95'], likes: ['sarah.w'] },
+    { id: 3, username: 'sarah.w', avatar: 'S', image: null, viewed: false, time: '3h ago', viewers: ['jav.e'], likes: [] },
+    { id: 4, username: 'mike_95', avatar: 'M', image: null, viewed: true, time: '1d ago', viewers: [], likes: [] },
+    { id: 5, username: 'travelwithlena', avatar: 'L', image: null, viewed: false, time: '5h ago', viewers: ['jav.e', 'sarah.w'], likes: ['jav.e'] },
   ]);
 
   // ============ CHAT STATE ============
-  const [messages, setMessages] = useState<{[key: string]: Array<{id: number, text: string, time: string, isOwn: boolean, delivered?: boolean, read?: boolean}>}>({
+  const [messages, setMessages] = useState<{[key: string]: Array<{id: number, text: string, time: string, isOwn: boolean, delivered?: boolean, read?: boolean, audio?: string, video?: string, file?: {name: string, url: string, type: string}}>}>({
     'Sarah Meyer': [
       { id: 1, text: 'Hey are you writing tonight?', time: '2:30 PM', isOwn: false, delivered: true, read: true },
       { id: 2, text: 'Yes! Working on the new chapter', time: '2:31 PM', isOwn: true, delivered: true, read: true },
@@ -102,7 +89,6 @@ const ForestLayout: React.FC = () => {
     ],
     'ElaraWrites': [
       { id: 1, text: 'I loved your new story!', time: '3:00 PM', isOwn: false, delivered: true, read: true },
-      { id: 2, text: 'Thank you so much!', time: '3:05 PM', isOwn: true, delivered: true, read: true },
     ],
   });
   
@@ -118,14 +104,26 @@ const ForestLayout: React.FC = () => {
   const [showCreatePost, setShowCreatePost] = useState(false);
   const [newPostCaption, setNewPostCaption] = useState('');
   const [newPostImage, setNewPostImage] = useState<string | null>(null);
+  const [newPostVideo, setNewPostVideo] = useState<string | null>(null);
+  const [newPostType, setNewPostType] = useState<'image' | 'video'>('image');
   const [showStoryViewer, setShowStoryViewer] = useState<any>(null);
+  const [showStoryViewers, setShowStoryViewers] = useState<any>(null);
   const [followedUsers, setFollowedUsers] = useState<number[]>([2, 3]);
-  const [notifications, setNotifications] = useState([
-    { id: 1, user: 'sarah.w', action: 'liked your post', time: '5m ago', read: false, type: 'like', postId: 1 },
-    { id: 2, user: 'mike_95', action: 'started following you', time: '1h ago', read: false, type: 'follow' },
-    { id: 3, user: 'travelwithlena', action: 'commented on your story', time: '3h ago', read: true, type: 'comment' },
-    { id: 4, user: 'jav.e', action: 'mentioned you in a comment', time: '1d ago', read: true, type: 'mention' },
-  ]);
+  const [showGifPicker, setShowGifPicker] = useState<number | null>(null);
+  const [showEmojiPicker, setShowEmojiPicker] = useState<number | null>(null);
+  const [uploadingFile, setUploadingFile] = useState<{chat: string, type: string} | null>(null);
+  const [showSafetyModal, setShowSafetyModal] = useState(false);
+  const [commentGif, setCommentGif] = useState<{[key: number]: string | null}>({});
+  const [commentVideo, setCommentVideo] = useState<{[key: number]: string | null}>({});
+  
+  // GIFs list
+  const popularGifs = [
+    'https://media.giphy.com/media/3o7abB06u9bNzA8LC8/giphy.gif',
+    'https://media.giphy.com/media/l0MYt5jH6gk5/200.gif',
+    'https://media.giphy.com/media/26ufdipQqU2lhNA4g/giphy.gif',
+    'https://media.giphy.com/media/xUPGcguWZHRC2HyBRS/giphy.gif',
+    'https://media.giphy.com/media/3o7abB06u9bNzA8LC8/giphy.gif',
+  ];
 
   useEffect(() => {
     const handleResize = () => setIsMobile(window.innerWidth <= 768);
@@ -133,14 +131,13 @@ const ForestLayout: React.FC = () => {
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
-  // Users list for search and follow
+  // Users list
   const [allUsers] = useState([
-    { id: 1, name: 'LovableWriter', username: '@lovablewriter', avatar: '🌙', bio: 'Storyteller | Dreamer', followers: 1247, isFollowing: false, isCurrentUser: true },
-    { id: 2, name: 'jav.e', username: '@jav.e', avatar: 'J', bio: 'Adventure seeker 🌲✨', followers: 3420, isFollowing: true },
-    { id: 3, name: 'sarah.w', username: '@sarah.w', avatar: 'S', bio: 'Photographer | Nature lover 📸', followers: 2891, isFollowing: true },
-    { id: 4, name: 'mike_95', username: '@mike_95', avatar: 'M', bio: 'Writer | Explorer', followers: 1567, isFollowing: false },
-    { id: 5, name: 'travelwithlena', username: '@travelwithlena', avatar: 'L', bio: 'Travel blogger 🌍', followers: 5678, isFollowing: false },
-    { id: 6, name: 'DevPatel', username: '@devpatel', avatar: 'D', bio: 'Tech enthusiast', followers: 892, isFollowing: false },
+    { id: 1, name: 'LovableWriter', username: '@lovablewriter', avatar: '🌙', bio: 'Storyteller | Dreamer', followers: 1247, isFollowing: false, isCurrentUser: true, verified: true },
+    { id: 2, name: 'jav.e', username: '@jav.e', avatar: 'J', bio: 'Adventure seeker 🌲✨', followers: 3420, isFollowing: true, verified: false },
+    { id: 3, name: 'sarah.w', username: '@sarah.w', avatar: 'S', bio: 'Photographer | Nature lover 📸', followers: 2891, isFollowing: true, verified: true },
+    { id: 4, name: 'mike_95', username: '@mike_95', avatar: 'M', bio: 'Writer | Explorer', followers: 1567, isFollowing: false, verified: false },
+    { id: 5, name: 'travelwithlena', username: '@travelwithlena', avatar: 'L', bio: 'Travel blogger 🌍', followers: 5678, isFollowing: false, verified: true },
   ]);
 
   const conversations = [
@@ -173,6 +170,7 @@ const ForestLayout: React.FC = () => {
       const reader = new FileReader();
       reader.onloadend = () => {
         setCurrentUser({ ...currentUser, profileImage: reader.result as string });
+        alert('Profile picture updated!');
       };
       reader.readAsDataURL(file);
     }
@@ -180,7 +178,7 @@ const ForestLayout: React.FC = () => {
 
   // Create New Post
   const handleCreatePost = () => {
-    if (newPostImage && newPostCaption) {
+    if ((newPostImage || newPostVideo) && newPostCaption) {
       const newPost = {
         id: posts.length + 1,
         userId: 1,
@@ -189,7 +187,8 @@ const ForestLayout: React.FC = () => {
         userImage: currentUser.profileImage,
         location: 'Current Location',
         timeAgo: 'Just now',
-        image: newPostImage,
+        image: newPostImage || '',
+        video: newPostVideo || null,
         caption: newPostCaption,
         hashtags: '#NewStory',
         likes: 0,
@@ -200,16 +199,27 @@ const ForestLayout: React.FC = () => {
       setPosts([newPost, ...posts]);
       setNewPostCaption('');
       setNewPostImage(null);
+      setNewPostVideo(null);
       setShowCreatePost(false);
+      alert('Post created!');
     }
   };
 
-  // Upload Post Image
+  // Upload Post Media
   const handlePostImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
       const reader = new FileReader();
       reader.onloadend = () => setNewPostImage(reader.result as string);
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const handlePostVideoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onloadend = () => setNewPostVideo(reader.result as string);
       reader.readAsDataURL(file);
     }
   };
@@ -227,9 +237,12 @@ const ForestLayout: React.FC = () => {
           isAdd: false,
           viewed: false,
           image: reader.result as string,
-          time: 'Just now'
+          time: 'Just now',
+          viewers: [],
+          likes: []
         };
         setStories([newStory, ...stories.filter(s => !s.isAdd)]);
+        alert('Story uploaded!');
       };
       reader.readAsDataURL(file);
     }
@@ -239,25 +252,32 @@ const ForestLayout: React.FC = () => {
   const viewStory = (story: any) => {
     if (!story.isAdd) {
       setShowStoryViewer(story);
-      setStories(stories.map(s => s.id === story.id ? { ...s, viewed: true } : s));
+      setStories(stories.map(s => s.id === story.id ? { ...s, viewed: true, viewers: [...s.viewers, currentUser.name] } : s));
     }
   };
 
-  // Follow User
+  // View Story Viewers
+  const viewStoryViewers = (story: any) => {
+    setShowStoryViewers(story);
+  };
+
+  // Like Story
+  const likeStory = (storyId: number) => {
+    setStories(stories.map(s => s.id === storyId ? { ...s, likes: [...s.likes, currentUser.name] } : s));
+    alert('Liked story!');
+  };
+
+  // Follow/Unfollow User
   const followUser = (userId: number) => {
     setFollowedUsers([...followedUsers, userId]);
-    // Add notification
-    const user = allUsers.find(u => u.id === userId);
-    if (user) {
-      setNotifications([{
-        id: notifications.length + 1,
-        user: user.name,
-        action: 'started following you',
-        time: 'Just now',
-        read: false,
-        type: 'follow'
-      }, ...notifications]);
-    }
+    setNotifications([{
+      id: notifications.length + 1,
+      user: allUsers.find(u => u.id === userId)?.name || '',
+      action: 'started following you',
+      time: 'Just now',
+      read: false,
+      type: 'follow'
+    }, ...notifications]);
   };
 
   const unfollowUser = (userId: number) => {
@@ -270,7 +290,6 @@ const ForestLayout: React.FC = () => {
       if (post.id === postId) {
         const newLiked = !post.liked;
         if (newLiked) {
-          // Add notification for like
           setNotifications([{
             id: notifications.length + 1,
             user: post.username,
@@ -292,12 +311,32 @@ const ForestLayout: React.FC = () => {
     setPosts(posts.map(post => 
       post.id === postId ? { ...post, saved: !post.saved } : post
     ));
+    alert(post.saved ? 'Removed from saved' : 'Saved to collection');
   };
 
-  // Add Comment
+  // Like Comment
+  const handleLikeComment = (postId: number, commentId: number) => {
+    setPosts(posts.map(post => {
+      if (post.id === postId) {
+        return {
+          ...post,
+          comments: post.comments.map(comment => 
+            comment.id === commentId 
+              ? { ...comment, likes: (comment.likes || 0) + 1 }
+              : comment
+          )
+        };
+      }
+      return post;
+    }));
+  };
+
+  // Add Comment with GIF or Video
   const handleAddComment = (postId: number) => {
     const comment = commentText[postId];
-    if (comment?.trim()) {
+    const gif = commentGif[postId];
+    const video = commentVideo[postId];
+    if (comment?.trim() || gif || video) {
       setPosts(posts.map(post => {
         if (post.id === postId) {
           return {
@@ -305,19 +344,24 @@ const ForestLayout: React.FC = () => {
             comments: [...post.comments, {
               id: post.comments.length + 1,
               username: currentUser.name,
-              text: comment,
+              text: comment || '',
               time: 'Just now',
-              likes: 0
+              likes: 0,
+              gif: gif || null,
+              video: video || null
             }]
           };
         }
         return post;
       }));
       setCommentText({ ...commentText, [postId]: '' });
+      setCommentGif({ ...commentGif, [postId]: null });
+      setCommentVideo({ ...commentVideo, [postId]: null });
+      setShowGifPicker(null);
     }
   };
 
-  // Send Message
+  // Send Message with file
   const handleSendMessage = () => {
     if (newMessage.trim()) {
       setMessages({
@@ -338,6 +382,42 @@ const ForestLayout: React.FC = () => {
     }
   };
 
+  // Send File in Chat
+  const sendFile = (chatName: string, type: 'audio' | 'video' | 'file') => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = type === 'audio' ? 'audio/*' : type === 'video' ? 'video/*' : '*/*';
+    input.onchange = (e: any) => {
+      const file = e.target.files[0];
+      if (file) {
+        const reader = new FileReader();
+        reader.onloadend = () => {
+          setMessages({
+            ...messages,
+            [chatName]: [
+              ...(messages[chatName] || []),
+              {
+                id: (messages[chatName]?.length || 0) + 1,
+                text: '',
+                time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+                isOwn: true,
+                delivered: true,
+                read: false,
+                file: {
+                  name: file.name,
+                  url: reader.result as string,
+                  type: file.type
+                }
+              }
+            ]
+          });
+        };
+        reader.readAsDataURL(file);
+      }
+    };
+    input.click();
+  };
+
   // Start Call
   const startCall = (type: string) => {
     alert(`📞 ${type} call with ${selectedChat}...\n\nThis would connect to a real call service in production.`);
@@ -348,7 +428,10 @@ const ForestLayout: React.FC = () => {
     const file = e.target.files?.[0];
     if (file) {
       const reader = new FileReader();
-      reader.onloadend = () => setBackgroundImage(reader.result as string);
+      reader.onloadend = () => {
+        setBackgroundImage(reader.result as string);
+        alert('Background updated!');
+      };
       reader.readAsDataURL(file);
     }
   };
@@ -359,20 +442,115 @@ const ForestLayout: React.FC = () => {
     const newBio = prompt('Enter your bio:', currentUser.bio);
     if (newName) setCurrentUser({ ...currentUser, name: newName });
     if (newBio) setCurrentUser({ ...currentUser, bio: newBio });
+    alert('Profile updated!');
   };
+
+  // Safety Settings
+  const updateSafetySetting = (setting: string, value: boolean) => {
+    alert(`${setting} updated to ${value ? 'ON' : 'OFF'}`);
+  };
+
+  // Notifications
+  const [notifications, setNotifications] = useState([
+    { id: 1, user: 'sarah.w', action: 'liked your post', time: '5m ago', read: false, type: 'like', postId: 1 },
+    { id: 2, user: 'mike_95', action: 'started following you', time: '1h ago', read: false, type: 'follow' },
+    { id: 3, user: 'travelwithlena', action: 'commented on your story', time: '3h ago', read: true, type: 'comment' },
+    { id: 4, user: 'jav.e', action: 'viewed your story', time: '1d ago', read: true, type: 'story_view' },
+  ]);
 
   // Search Results
   const searchResults = {
-    users: allUsers.filter(u => u.name.toLowerCase().includes(searchQuery.toLowerCase()) || u.username.toLowerCase().includes(searchQuery.toLowerCase())),
-    posts: posts.filter(p => p.caption.toLowerCase().includes(searchQuery.toLowerCase()) || p.hashtags.toLowerCase().includes(searchQuery.toLowerCase()))
+    users: allUsers.filter(u => u.name.toLowerCase().includes(searchQuery.toLowerCase()) || 
+                                 u.username.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                                 u.bio.toLowerCase().includes(searchQuery.toLowerCase())),
+    posts: posts.filter(p => p.caption.toLowerCase().includes(searchQuery.toLowerCase()) || 
+                            p.hashtags.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                            p.username.toLowerCase().includes(searchQuery.toLowerCase()))
   };
+
+  // ============ STORY VIEWERS MODAL ============
+  const StoryViewersModal = () => {
+    if (!showStoryViewers) return null;
+    return (
+      <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,0.8)', zIndex: 1001, display: 'flex', alignItems: 'center', justifyContent: 'center' }} onClick={() => setShowStoryViewers(null)}>
+        <div style={{ width: '90%', maxWidth: '400px', ...transparentStyle, padding: '24px' }} onClick={(e) => e.stopPropagation()}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '16px' }}>
+            <h3 style={{ color: 'white' }}>Story Views</h3>
+            <button onClick={() => setShowStoryViewers(null)}><X size={20} color="white" /></button>
+          </div>
+          <div style={{ marginBottom: '16px' }}>
+            <h4 style={{ color: 'rgba(255,255,255,0.7)', fontSize: '12px' }}>VIEWERS ({showStoryViewers.viewers?.length || 0})</h4>
+            {showStoryViewers.viewers?.map((viewer: string, i: number) => (
+              <div key={i} style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '8px', background: 'rgba(255,255,255,0.05)', borderRadius: '12px', marginTop: '8px' }}>
+                <div style={{ width: '32px', height: '32px', borderRadius: '50%', background: 'linear-gradient(135deg, #667eea, #764ba2)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{viewer[0]}</div>
+                <span style={{ color: 'white' }}>{viewer}</span>
+              </div>
+            ))}
+          </div>
+          <div>
+            <h4 style={{ color: 'rgba(255,255,255,0.7)', fontSize: '12px' }}>LIKES ({showStoryViewers.likes?.length || 0})</h4>
+            {showStoryViewers.likes?.map((like: string, i: number) => (
+              <div key={i} style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '8px', background: 'rgba(255,255,255,0.05)', borderRadius: '12px', marginTop: '8px' }}>
+                <div style={{ width: '32px', height: '32px', borderRadius: '50%', background: 'linear-gradient(135deg, #667eea, #764ba2)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{like[0]}</div>
+                <span style={{ color: 'white' }}>{like}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  };
+
+  // ============ SAFETY MODAL ============
+  const SafetyModal = () => (
+    <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,0.8)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center' }} onClick={() => setShowSafetyModal(false)}>
+      <div style={{ width: '90%', maxWidth: '500px', ...transparentStyle, padding: '24px' }} onClick={(e) => e.stopPropagation()}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '20px' }}>
+          <h2 style={{ color: 'white' }}>Safety & Privacy</h2>
+          <button onClick={() => setShowSafetyModal(false)}><X size={24} color="white" /></button>
+        </div>
+        
+        <div style={{ marginBottom: '20px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px', background: 'rgba(255,255,255,0.05)', borderRadius: '12px', marginBottom: '8px' }}>
+            <div><span style={{ color: 'white' }}>Blocked Users</span><div style={{ fontSize: '11px', color: 'rgba(255,255,255,0.5)' }}>Manage blocked accounts</div></div>
+            <button onClick={() => alert('Blocked users list')} style={{ padding: '6px 12px', borderRadius: '20px', background: 'rgba(255,255,255,0.1)', border: 'none', color: 'white' }}>Manage</button>
+          </div>
+          
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px', background: 'rgba(255,255,255,0.05)', borderRadius: '12px', marginBottom: '8px' }}>
+            <div><span style={{ color: 'white' }}>Muted Accounts</span><div style={{ fontSize: '11px', color: 'rgba(255,255,255,0.5)' }}>Hide posts and stories</div></div>
+            <button onClick={() => alert('Muted users list')} style={{ padding: '6px 12px', borderRadius: '20px', background: 'rgba(255,255,255,0.1)', border: 'none', color: 'white' }}>Manage</button>
+          </div>
+          
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px', background: 'rgba(255,255,255,0.05)', borderRadius: '12px', marginBottom: '8px' }}>
+            <div><span style={{ color: 'white' }}>Sensitive Content</span><div style={{ fontSize: '11px', color: 'rgba(255,255,255,0.5)' }}>Filter sensitive posts</div></div>
+            <button onClick={() => updateSafetySetting('Sensitive Content', true)} style={{ width: '44px', height: '24px', borderRadius: '24px', background: '#7c9cff', border: 'none', cursor: 'pointer' }}>
+              <div style={{ width: '20px', height: '20px', borderRadius: '50%', background: 'white', margin: '2px 22px' }} />
+            </button>
+          </div>
+          
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px', background: 'rgba(255,255,255,0.05)', borderRadius: '12px', marginBottom: '8px' }}>
+            <div><span style={{ color: 'white' }}>Comment Controls</span><div style={{ fontSize: '11px', color: 'rgba(255,255,255,0.5)' }}>Who can comment on your posts</div></div>
+            <select style={{ padding: '6px', borderRadius: '12px', background: 'rgba(255,255,255,0.1)', border: 'none', color: 'white' }}>
+              <option>Everyone</option><option>People you follow</option><option>Only you</option>
+            </select>
+          </div>
+          
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px', background: 'rgba(255,255,255,0.05)', borderRadius: '12px' }}>
+            <div><span style={{ color: 'white' }}>Report a Problem</span><div style={{ fontSize: '11px', color: 'rgba(255,255,255,0.5)' }}>Report bugs or issues</div></div>
+            <button onClick={() => alert('Report form opened')} style={{ padding: '6px 12px', borderRadius: '20px', background: '#ff6b6b', border: 'none', color: 'white' }}>Report</button>
+          </div>
+        </div>
+        
+        <button onClick={() => setShowSafetyModal(false)} style={{ width: '100%', padding: '12px', borderRadius: '24px', background: 'linear-gradient(135deg, #667eea, #764ba2)', border: 'none', color: 'white', cursor: 'pointer' }}>Done</button>
+      </div>
+    </div>
+  );
 
   // ============ SETTINGS MODAL ============
   const SettingsModal = () => {
     const [settingsTab, setSettingsTab] = useState('account');
     const [themePreview, setThemePreview] = useState('glass');
     const [notificationsEnabled, setNotificationsEnabled] = useState(true);
-    const [darkMode, setDarkMode] = useState(true);
     const [privateAccount, setPrivateAccount] = useState(currentUser.isPrivate);
     
     const themesList = {
@@ -400,8 +578,9 @@ const ForestLayout: React.FC = () => {
                 { icon: Bell, label: 'Notifications', tab: 'notifications' },
                 { icon: Palette, label: 'Theme', tab: 'theme' },
                 { icon: Globe, label: 'Privacy', tab: 'privacy' },
+                { icon: Shield, label: 'Safety', tab: 'safety' },
                 { icon: Settings, label: 'Preferences', tab: 'preferences' },
-                { icon: HelpCircle, label: 'Help & Support', tab: 'help' },
+                { icon: HelpCircle, label: 'Help', tab: 'help' },
                 { icon: LogOut, label: 'Log Out', tab: 'logout' },
               ].map(item => (
                 <button key={item.tab} onClick={() => setSettingsTab(item.tab)} style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '12px', borderRadius: '12px', width: '100%', background: settingsTab === item.tab ? 'rgba(100,150,255,0.2)' : 'transparent', border: 'none', color: settingsTab === item.tab ? 'white' : 'rgba(255,255,255,0.7)', cursor: 'pointer', marginBottom: '4px' }}>
@@ -426,7 +605,8 @@ const ForestLayout: React.FC = () => {
                     </div>
                     <div>
                       <h4 style={{ color: 'white', marginBottom: '4px' }}>{currentUser.name}</h4>
-                      <p style={{ color: 'rgba(255,255,255,0.6)', fontSize: '13px', marginBottom: '8px' }}>{currentUser.email}</p>
+                      <p style={{ color: 'rgba(255,255,255,0.6)', fontSize: '13px' }}>{currentUser.email}</p>
+                      {currentUser.verified && <span style={{ color: '#7c9cff', fontSize: '11px' }}>✓ Verified Account</span>}
                     </div>
                   </div>
                   <div style={{ marginBottom: '16px' }}>
@@ -463,13 +643,14 @@ const ForestLayout: React.FC = () => {
                     <label style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '16px', background: 'rgba(255,255,255,0.05)', borderRadius: '16px', cursor: 'pointer', justifyContent: 'center' }}>
                       <Upload size={20} /><span>Upload Image</span><input type="file" accept="image/*" onChange={handleBackgroundUpload} style={{ display: 'none' }} />
                     </label>
+                    <p style={{ color: 'rgba(255,255,255,0.5)', fontSize: '11px', marginTop: '8px', textAlign: 'center' }}>Upload any image as your app background</p>
                   </div>
                 </div>
               )}
               
               {settingsTab === 'privacy' && (
                 <div>
-                  <h3 style={{ color: 'white', marginBottom: '20px' }}>Privacy & Security</h3>
+                  <h3 style={{ color: 'white', marginBottom: '20px' }}>Privacy Settings</h3>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '16px', background: 'rgba(255,255,255,0.05)', borderRadius: '16px', marginBottom: '12px' }}>
                     <div><div style={{ color: 'white', marginBottom: '4px' }}>Private Account</div><div style={{ color: 'rgba(255,255,255,0.5)', fontSize: '12px' }}>Only people you approve can see your posts</div></div>
                     <button onClick={() => setPrivateAccount(!privateAccount)} style={{ width: '44px', height: '24px', borderRadius: '24px', background: privateAccount ? '#7c9cff' : 'rgba(255,255,255,0.2)', border: 'none', cursor: 'pointer', position: 'relative' }}>
@@ -478,8 +659,31 @@ const ForestLayout: React.FC = () => {
                   </div>
                   <div style={{ padding: '16px', background: 'rgba(255,255,255,0.05)', borderRadius: '16px', marginBottom: '12px' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '16px' }}><Lock size={20} color="white" /><span style={{ color: 'white' }}>Change Password</span></div>
-                    <button style={{ padding: '10px', borderRadius: '12px', background: 'rgba(255,255,255,0.1)', border: 'none', color: 'white', cursor: 'pointer', width: '100%' }}>Update Password</button>
+                    <button onClick={() => alert('Password change form')} style={{ padding: '10px', borderRadius: '12px', background: 'rgba(255,255,255,0.1)', border: 'none', color: 'white', cursor: 'pointer', width: '100%' }}>Update Password</button>
                   </div>
+                  <div style={{ padding: '16px', background: 'rgba(255,255,255,0.05)', borderRadius: '16px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '16px' }}><Eye size={20} color="white" /><span style={{ color: 'white' }}>Data & Activity</span></div>
+                    <button onClick={() => alert('Clear search history')} style={{ padding: '10px', borderRadius: '12px', background: 'rgba(255,255,255,0.1)', border: 'none', color: '#ff6b6b', cursor: 'pointer', width: '100%' }}>Clear Search History</button>
+                  </div>
+                </div>
+              )}
+              
+              {settingsTab === 'safety' && (
+                <div>
+                  <h3 style={{ color: 'white', marginBottom: '20px' }}>Safety Controls</h3>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '16px', background: 'rgba(255,255,255,0.05)', borderRadius: '16px', marginBottom: '12px' }}>
+                    <div><div style={{ color: 'white', marginBottom: '4px' }}>Hide Offensive Comments</div><div style={{ color: 'rgba(255,255,255,0.5)', fontSize: '12px' }}>Automatically hide harmful comments</div></div>
+                    <button onClick={() => updateSafetySetting('Hide Offensive Comments', true)} style={{ width: '44px', height: '24px', borderRadius: '24px', background: '#7c9cff', border: 'none', cursor: 'pointer' }}><div style={{ width: '20px', height: '20px', borderRadius: '50%', background: 'white', margin: '2px 22px' }} /></button>
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '16px', background: 'rgba(255,255,255,0.05)', borderRadius: '16px', marginBottom: '12px' }}>
+                    <div><div style={{ color: 'white', marginBottom: '4px' }}>Sensitive Content Control</div><div style={{ color: 'rgba(255,255,255,0.5)', fontSize: '12px' }}>Limit sensitive posts in feed</div></div>
+                    <select style={{ padding: '6px', borderRadius: '12px', background: 'rgba(255,255,255,0.1)', border: 'none', color: 'white' }}>
+                      <option>Standard</option><option>Less</option><option>More</option>
+                    </select>
+                  </div>
+                  <button onClick={() => setShowSafetyModal(true)} style={{ width: '100%', padding: '12px', borderRadius: '24px', background: 'rgba(255,255,255,0.1)', border: 'none', color: 'white', cursor: 'pointer', marginTop: '12px' }}>
+                    <Shield size={18} style={{ display: 'inline', marginRight: '8px' }} /> Advanced Safety Settings
+                  </button>
                 </div>
               )}
               
@@ -526,22 +730,39 @@ const ForestLayout: React.FC = () => {
           <button onClick={() => setShowCreatePost(false)} style={{ background: 'none', border: 'none', cursor: 'pointer' }}><X size={24} color="white" /></button>
         </div>
         
-        {!newPostImage ? (
+        <div style={{ display: 'flex', gap: '12px', marginBottom: '16px' }}>
+          <button onClick={() => setNewPostType('image')} style={{ flex: 1, padding: '8px', borderRadius: '12px', background: newPostType === 'image' ? 'rgba(100,150,255,0.3)' : 'rgba(255,255,255,0.05)', border: 'none', color: 'white', cursor: 'pointer' }}><Image size={18} /> Photo</button>
+          <button onClick={() => setNewPostType('video')} style={{ flex: 1, padding: '8px', borderRadius: '12px', background: newPostType === 'video' ? 'rgba(100,150,255,0.3)' : 'rgba(255,255,255,0.05)', border: 'none', color: 'white', cursor: 'pointer' }}><VideoIcon size={18} /> Video</button>
+        </div>
+        
+        {!newPostImage && !newPostVideo ? (
           <label style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '16px', padding: '40px', background: 'rgba(255,255,255,0.05)', borderRadius: '16px', cursor: 'pointer', marginBottom: '16px' }}>
-            <Camera size={48} color="white" />
-            <span style={{ color: 'white' }}>Tap to add image</span>
-            <input type="file" accept="image/*" onChange={handlePostImageUpload} style={{ display: 'none' }} />
+            {newPostType === 'image' ? <Camera size={48} color="white" /> : <VideoIcon size={48} color="white" />}
+            <span style={{ color: 'white' }}>Tap to add {newPostType}</span>
+            <input type="file" accept={newPostType === 'image' ? "image/*" : "video/*"} onChange={newPostType === 'image' ? handlePostImageUpload : handlePostVideoUpload} style={{ display: 'none' }} />
           </label>
         ) : (
           <div style={{ marginBottom: '16px' }}>
-            <img src={newPostImage} style={{ width: '100%', borderRadius: '16px', maxHeight: '300px', objectFit: 'cover' }} />
-            <button onClick={() => setNewPostImage(null)} style={{ marginTop: '8px', background: 'rgba(255,255,255,0.1)', border: 'none', padding: '8px', borderRadius: '8px', color: 'white', cursor: 'pointer' }}>Change Image</button>
+            {newPostImage && <img src={newPostImage} style={{ width: '100%', borderRadius: '16px', maxHeight: '300px', objectFit: 'cover' }} />}
+            {newPostVideo && <video src={newPostVideo} controls style={{ width: '100%', borderRadius: '16px', maxHeight: '300px' }} />}
+            <button onClick={() => { setNewPostImage(null); setNewPostVideo(null); }} style={{ marginTop: '8px', background: 'rgba(255,255,255,0.1)', border: 'none', padding: '8px', borderRadius: '8px', color: 'white', cursor: 'pointer' }}>Change</button>
           </div>
         )}
         
         <textarea placeholder="Write a caption..." value={newPostCaption} onChange={(e) => setNewPostCaption(e.target.value)} rows={3} style={{ width: '100%', padding: '12px', borderRadius: '12px', background: 'rgba(255,255,255,0.1)', border: '1px solid rgba(255,255,255,0.2)', color: 'white', outline: 'none', marginBottom: '16px', resize: 'none' }} />
         
-        <button onClick={handleCreatePost} style={{ width: '100%', padding: '12px', borderRadius: '24px', background: 'linear-gradient(135deg, #667eea, #764ba2)', border: 'none', color: 'white', cursor: 'pointer', fontWeight: 'bold' }}>Share Post</button>
+        <button onClick={handleCreatePost} disabled={!newPostImage && !newPostVideo} style={{ width: '100%', padding: '12px', borderRadius: '24px', background: (newPostImage || newPostVideo) ? 'linear-gradient(135deg, #667eea, #764ba2)' : 'rgba(255,255,255,0.1)', border: 'none', color: 'white', cursor: (newPostImage || newPostVideo) ? 'pointer' : 'not-allowed', fontWeight: 'bold' }}>Share Post</button>
+      </div>
+    </div>
+  );
+
+  // ============ GIF PICKER ============
+  const GifPicker = ({ postId, onSelect }: { postId: number, onSelect: (gif: string) => void }) => (
+    <div style={{ position: 'absolute', bottom: '50px', left: 0, right: 0, background: 'rgba(0,0,0,0.9)', borderRadius: '16px', padding: '12px', zIndex: 100 }}>
+      <div style={{ display: 'flex', gap: '8px', overflowX: 'auto' }}>
+        {popularGifs.map((gif, i) => (
+          <img key={i} src={gif} onClick={() => onSelect(gif)} style={{ width: '80px', height: '80px', objectFit: 'cover', borderRadius: '8px', cursor: 'pointer' }} />
+        ))}
       </div>
     </div>
   );
@@ -551,12 +772,20 @@ const ForestLayout: React.FC = () => {
     if (!showStoryViewer) return null;
     return (
       <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,0.9)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center' }} onClick={() => setShowStoryViewer(null)}>
-        <div style={{ textAlign: 'center' }}>
-          <div style={{ width: '80vw', maxWidth: '400px', aspectRatio: '9/16', background: 'linear-gradient(135deg, #667eea, #764ba2)', borderRadius: '20px', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '16px' }}>
-            <span style={{ fontSize: '64px' }}>{showStoryViewer.avatar}</span>
+        <div style={{ textAlign: 'center' }} onClick={(e) => e.stopPropagation()}>
+          <div style={{ width: '80vw', maxWidth: '400px', aspectRatio: '9/16', background: 'linear-gradient(135deg, #667eea, #764ba2)', borderRadius: '20px', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '16px', position: 'relative' }}>
+            {showStoryViewer.image ? <img src={showStoryViewer.image} style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '20px' }} /> : <span style={{ fontSize: '64px' }}>{showStoryViewer.avatar}</span>}
+            <div style={{ position: 'absolute', bottom: '16px', right: '16px', display: 'flex', gap: '12px' }}>
+              <button onClick={() => likeStory(showStoryViewer.id)} style={{ background: 'rgba(0,0,0,0.5)', borderRadius: '50%', padding: '8px', border: 'none', cursor: 'pointer' }}><Heart size={20} color="white" /></button>
+              <button onClick={() => viewStoryViewers(showStoryViewer)} style={{ background: 'rgba(0,0,0,0.5)', borderRadius: '50%', padding: '8px', border: 'none', cursor: 'pointer' }}><Eye size={20} color="white" /></button>
+            </div>
           </div>
           <p style={{ color: 'white' }}>{showStoryViewer.username}</p>
           <p style={{ color: 'rgba(255,255,255,0.6)', fontSize: '12px' }}>{showStoryViewer.time || 'Just now'}</p>
+          <div style={{ display: 'flex', gap: '16px', justifyContent: 'center', marginTop: '12px' }}>
+            <button onClick={() => likeStory(showStoryViewer.id)} style={{ background: 'none', border: 'none', color: 'white', cursor: 'pointer' }}>❤️ {showStoryViewer.likes?.length || 0}</button>
+            <button onClick={() => viewStoryViewers(showStoryViewer)} style={{ background: 'none', border: 'none', color: 'white', cursor: 'pointer' }}>👁️ {showStoryViewer.viewers?.length || 0}</button>
+          </div>
         </div>
       </div>
     );
@@ -568,7 +797,7 @@ const ForestLayout: React.FC = () => {
       {/* Stories */}
       <div style={{ ...transparentStyle, margin: '12px', padding: '12px', overflowX: 'auto', display: 'flex', gap: '12px' }}>
         {displayStories.map((story, index) => (
-          <div key={index} onClick={() => story.isAdd ? document.getElementById('story-upload')?.click() : viewStory(story)} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px', cursor: 'pointer' }}>
+          <div key={index} onClick={() => story.isAdd ? document.getElementById('story-upload')?.click() : viewStory(stories.find(s => s.username === story.username))} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px', cursor: 'pointer' }}>
             <div style={{
               width: '60px', height: '60px', borderRadius: '50%',
               background: story.isAdd ? 'linear-gradient(135deg, #667eea, #764ba2)' : story.viewed ? 'rgba(255,255,255,0.3)' : 'linear-gradient(135deg, #ff6b6b, #feca57)',
@@ -613,7 +842,8 @@ const ForestLayout: React.FC = () => {
             <MoreHorizontal size={18} style={{ color: 'white', cursor: 'pointer' }} />
           </div>
           
-          <div style={{ width: '100%', aspectRatio: '1 / 1', backgroundImage: `url(${post.image})`, backgroundSize: 'cover', backgroundPosition: 'center', cursor: 'pointer' }} />
+          {post.image && <div style={{ width: '100%', aspectRatio: '1 / 1', backgroundImage: `url(${post.image})`, backgroundSize: 'cover', backgroundPosition: 'center', cursor: 'pointer' }} />}
+          {post.video && <video src={post.video} controls style={{ width: '100%', maxHeight: '500px' }} />}
           
           <div style={{ padding: '10px 12px', display: 'flex', justifyContent: 'space-between' }}>
             <div style={{ display: 'flex', gap: '16px' }}>
@@ -641,14 +871,17 @@ const ForestLayout: React.FC = () => {
               <div style={{ marginTop: '6px' }}>
                 <span style={{ color: 'white', fontWeight: 'bold', fontSize: '12px' }}>{post.comments[0].username}</span>
                 <span style={{ color: 'white', fontSize: '12px', marginLeft: '6px' }}>{post.comments[0].text}</span>
+                {post.comments[0].gif && <img src={post.comments[0].gif} style={{ width: '100px', marginTop: '4px', borderRadius: '8px' }} />}
               </div>
             </div>
           )}
           
-          <div style={{ padding: '10px 12px', borderTop: '1px solid rgba(255,255,255,0.1)', display: 'flex', gap: '10px' }}>
-            <span style={{ fontSize: '18px' }}>😊</span>
+          <div style={{ padding: '10px 12px', borderTop: '1px solid rgba(255,255,255,0.1)', display: 'flex', gap: '10px', position: 'relative' }}>
+            <button onClick={() => setShowEmojiPicker(showEmojiPicker === post.id ? null : post.id)} style={{ background: 'none', border: 'none', cursor: 'pointer' }}><Smile size={18} color="white" /></button>
+            <button onClick={() => setShowGifPicker(showGifPicker === post.id ? null : post.id)} style={{ background: 'none', border: 'none', cursor: 'pointer' }}><Gift size={18} color="white" /></button>
             <input type="text" placeholder="Add a comment..." value={commentText[post.id] || ''} onChange={(e) => setCommentText({ ...commentText, [post.id]: e.target.value })} onKeyPress={(e) => e.key === 'Enter' && handleAddComment(post.id)} style={{ flex: 1, background: 'rgba(255,255,255,0.1)', border: 'none', borderRadius: '20px', padding: '8px 12px', color: 'white', fontSize: '13px', outline: 'none' }} />
             <button onClick={() => handleAddComment(post.id)} style={{ background: 'none', border: 'none', color: '#a0c0ff', cursor: 'pointer' }}>Post</button>
+            {showGifPicker === post.id && <GifPicker postId={post.id} onSelect={(gif) => setCommentGif({ ...commentGif, [post.id]: gif })} />}
           </div>
         </div>
       ))}
@@ -660,19 +893,25 @@ const ForestLayout: React.FC = () => {
     <div style={{ padding: '12px' }}>
       <div style={{ ...transparentStyle, marginBottom: '16px', padding: '12px', display: 'flex', alignItems: 'center', gap: '12px' }}>
         <Search size={20} style={{ color: 'rgba(255,255,255,0.6)' }} />
-        <input type="text" placeholder="Search people, posts, hashtags..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} style={{ flex: 1, background: 'transparent', border: 'none', color: 'white', fontSize: '16px', outline: 'none' }} />
+        <input type="text" placeholder="Search people, posts, hashtags, or descriptions..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} style={{ flex: 1, background: 'transparent', border: 'none', color: 'white', fontSize: '16px', outline: 'none' }} />
         {searchQuery && <X size={18} style={{ cursor: 'pointer', color: 'rgba(255,255,255,0.6)' }} onClick={() => setSearchQuery('')} />}
       </div>
       
       {searchQuery ? (
         <>
-          {searchResults.users.length > 0 && (
+          {searchResults.users.filter(u => !u.isCurrentUser).length > 0 && (
             <div style={{ ...transparentStyle, marginBottom: '16px', padding: '16px' }}>
               <h3 style={{ color: 'white', marginBottom: '12px', fontSize: '14px' }}>👥 PEOPLE</h3>
-              {searchResults.users.map(user => !user.isCurrentUser && (
+              {searchResults.users.filter(u => !u.isCurrentUser).map(user => (
                 <div key={user.id} style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '10px', background: 'rgba(255,255,255,0.05)', borderRadius: '12px', marginBottom: '8px' }}>
                   <div style={{ width: '44px', height: '44px', borderRadius: '50%', background: 'linear-gradient(135deg, #667eea, #764ba2)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '20px' }}>{user.avatar}</div>
-                  <div style={{ flex: 1 }}><div style={{ color: 'white', fontWeight: 'bold' }}>{user.name}</div><div style={{ color: 'rgba(255,255,255,0.6)', fontSize: '11px' }}>{user.bio}</div></div>
+                  <div style={{ flex: 1 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                      <span style={{ color: 'white', fontWeight: 'bold' }}>{user.name}</span>
+                      {user.verified && <CheckCircle size={12} color="#7c9cff" />}
+                    </div>
+                    <div style={{ color: 'rgba(255,255,255,0.6)', fontSize: '11px' }}>{user.bio}</div>
+                  </div>
                   <button onClick={() => followedUsers.includes(user.id) ? unfollowUser(user.id) : followUser(user.id)} style={{ padding: '6px 16px', borderRadius: '20px', background: followedUsers.includes(user.id) ? 'rgba(100,150,255,0.3)' : 'rgba(255,255,255,0.1)', border: 'none', color: 'white', cursor: 'pointer' }}>
                     {followedUsers.includes(user.id) ? 'Following' : 'Follow'}
                   </button>
@@ -703,7 +942,7 @@ const ForestLayout: React.FC = () => {
         <div style={{ ...transparentStyle, padding: '20px', textAlign: 'center' }}>
           <p style={{ color: 'rgba(255,255,255,0.6)' }}>Search for people, posts, or hashtags</p>
           <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '8px', marginTop: '16px' }}>
-            {['#Nature', '#Writing', '#Stories', '#Magic', '#Adventure', '#Forest'].map(tag => (
+            {['#Nature', '#Writing', '#Stories', '#Magic', '#Adventure', '#Forest', '#Sunset', '#Travel'].map(tag => (
               <button key={tag} onClick={() => setSearchQuery(tag)} style={{ padding: '6px 12px', borderRadius: '20px', background: 'rgba(255,255,255,0.1)', border: 'none', color: 'white', cursor: 'pointer', fontSize: '12px' }}>{tag}</button>
             ))}
           </div>
@@ -741,14 +980,26 @@ const ForestLayout: React.FC = () => {
             {isMobile && <ArrowLeft size={20} style={{ cursor: 'pointer', color: 'white' }} onClick={() => setSelectedChat('')} />}
             <div style={{ width: '44px', height: '44px', borderRadius: '50%', background: 'linear-gradient(135deg, #667eea, #764ba2)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{selectedChat[0]}</div>
             <div style={{ flex: 1 }}><div style={{ color: 'white', fontWeight: 'bold' }}>{selectedChat}</div><div style={{ color: '#4ade80', fontSize: '11px' }}>Online</div></div>
+            <button onClick={() => sendFile(selectedChat, 'audio')} style={{ background: 'none', border: 'none', cursor: 'pointer' }}><Mic size={20} color="white" /></button>
+            <button onClick={() => sendFile(selectedChat, 'video')} style={{ background: 'none', border: 'none', cursor: 'pointer' }}><Video size={20} color="white" /></button>
+            <button onClick={() => sendFile(selectedChat, 'file')} style={{ background: 'none', border: 'none', cursor: 'pointer' }}><Paperclip size={20} color="white" /></button>
             <button onClick={() => startCall('Audio')} style={{ background: 'none', border: 'none', cursor: 'pointer' }}><Phone size={20} color="white" /></button>
-            <button onClick={() => startCall('Video')} style={{ background: 'none', border: 'none', cursor: 'pointer' }}><Video size={20} color="white" /></button>
+            <button onClick={() => startCall('Video')} style={{ background: 'none', border: 'none', cursor: 'pointer' }}><VideoIcon size={20} color="white" /></button>
           </div>
           <div style={{ flex: 1, overflowY: 'auto', padding: '16px' }}>
             {(messages[selectedChat] || []).map((msg) => (
               <div key={msg.id} style={{ display: 'flex', justifyContent: msg.isOwn ? 'flex-end' : 'flex-start', marginBottom: '12px' }}>
                 <div style={{ maxWidth: '75%', background: msg.isOwn ? 'rgba(100,150,255,0.4)' : 'rgba(255,255,255,0.15)', padding: '10px 14px', borderRadius: msg.isOwn ? '18px 18px 4px 18px' : '18px 18px 18px 4px', fontSize: '14px', color: 'white' }}>
                   {msg.text}
+                  {msg.file && (
+                    <div style={{ marginTop: '8px', padding: '8px', background: 'rgba(255,255,255,0.1)', borderRadius: '8px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      {msg.file.type.startsWith('image/') && <Image size={24} />}
+                      {msg.file.type.startsWith('video/') && <VideoIcon size={24} />}
+                      {msg.file.type.startsWith('audio/') && <Music size={24} />}
+                      <span style={{ fontSize: '12px' }}>{msg.file.name}</span>
+                      <Download size={16} style={{ cursor: 'pointer' }} onClick={() => window.open(msg.file?.url)} />
+                    </div>
+                  )}
                   <div style={{ fontSize: '10px', color: 'rgba(255,255,255,0.5)', marginTop: '4px', display: 'flex', alignItems: 'center', gap: '4px' }}>
                     {msg.time}
                     {msg.isOwn && msg.read && <CheckCircle size={10} color="#4ade80" />}
@@ -759,7 +1010,8 @@ const ForestLayout: React.FC = () => {
             ))}
           </div>
           <div style={{ padding: '12px', borderTop: '1px solid rgba(255,255,255,0.1)', display: 'flex', gap: '10px' }}>
-            <button style={{ background: 'none', border: 'none', cursor: 'pointer' }}><Smile size={20} color="white" /></button>
+            <button onClick={() => setShowEmojiPicker(showEmojiPicker === -1 ? null : -1)} style={{ background: 'none', border: 'none', cursor: 'pointer' }}><Smile size={20} color="white" /></button>
+            <button onClick={() => sendFile(selectedChat, 'file')} style={{ background: 'none', border: 'none', cursor: 'pointer' }}><Paperclip size={20} color="white" /></button>
             <input type="text" value={newMessage} onChange={(e) => setNewMessage(e.target.value)} onKeyPress={(e) => e.key === 'Enter' && handleSendMessage()} placeholder="Type a message..." style={{ flex: 1, background: 'rgba(255,255,255,0.1)', border: 'none', borderRadius: '24px', padding: '12px 16px', color: 'white', outline: 'none' }} />
             <button onClick={handleSendMessage} style={{ background: 'linear-gradient(135deg, #667eea, #764ba2)', border: 'none', borderRadius: '24px', padding: '8px 20px', cursor: 'pointer' }}><Send size={18} color="white" /></button>
           </div>
@@ -783,6 +1035,9 @@ const ForestLayout: React.FC = () => {
             {notif.type === 'follow' && (
               <button style={{ padding: '6px 16px', borderRadius: '20px', background: 'rgba(100,150,255,0.3)', border: 'none', color: 'white', cursor: 'pointer', fontSize: '12px' }}>Follow Back</button>
             )}
+            {notif.type === 'like' && (
+              <Heart size={18} fill="#ff6b6b" color="#ff6b6b" />
+            )}
           </div>
         ))}
       </div>
@@ -802,7 +1057,10 @@ const ForestLayout: React.FC = () => {
             <input type="file" accept="image/*" onChange={handleProfilePictureUpload} style={{ display: 'none' }} />
           </label>
         </div>
-        <h2 style={{ color: 'white', marginBottom: '4px' }}>{currentUser.name}</h2>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
+          <h2 style={{ color: 'white', marginBottom: '4px' }}>{currentUser.name}</h2>
+          {currentUser.verified && <CheckCircle size={16} color="#7c9cff" />}
+        </div>
         <p style={{ color: 'rgba(255,255,255,0.7)', fontSize: '13px' }}>{currentUser.bio}</p>
         <div style={{ display: 'flex', justifyContent: 'center', gap: '32px', marginTop: '16px', padding: '12px', borderTop: '1px solid rgba(255,255,255,0.1)', borderBottom: '1px solid rgba(255,255,255,0.1)' }}>
           <div><span style={{ color: 'white', fontWeight: 'bold' }}>{currentUser.stories}</span><span style={{ color: 'rgba(255,255,255,0.6)', fontSize: '11px', display: 'block' }}>Stories</span></div>
@@ -889,7 +1147,7 @@ const ForestLayout: React.FC = () => {
               <div style={{ width: '36px', height: '36px', borderRadius: '50%', background: 'linear-gradient(135deg, #667eea, #764ba2)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white' }}>{selectedChat[0]}</div>
               <div><div style={{ color: 'white', fontWeight: 'bold', fontSize: '13px' }}>{selectedChat}</div><div style={{ color: '#4ade80', fontSize: '9px' }}>Online</div></div>
             </div>
-            <div style={{ display: 'flex', gap: '10px' }}><button onClick={() => startCall('Audio')}><Phone size={16} color="white" /></button><button onClick={() => startCall('Video')}><Video size={16} color="white" /></button></div>
+            <div style={{ display: 'flex', gap: '10px' }}><button onClick={() => sendFile(selectedChat, 'audio')}><Mic size={16} color="white" /></button><button onClick={() => sendFile(selectedChat, 'video')}><Video size={16} color="white" /></button><button onClick={() => sendFile(selectedChat, 'file')}><Paperclip size={16} color="white" /></button><button onClick={() => startCall('Audio')}><Phone size={16} color="white" /></button><button onClick={() => startCall('Video')}><VideoIcon size={16} color="white" /></button></div>
           </div>
           <div style={{ maxHeight: '120px', overflowY: 'auto', marginBottom: '10px' }}>
             {(messages[selectedChat] || []).slice(-3).map((msg) => (
@@ -929,6 +1187,8 @@ const ForestLayout: React.FC = () => {
       {showSettings && <SettingsModal />}
       {showCreatePost && <CreatePostModal />}
       {showStoryViewer && <StoryViewer />}
+      {showStoryViewers && <StoryViewersModal />}
+      {showSafetyModal && <SafetyModal />}
       
       <div style={{ position: 'relative', zIndex: 10 }}>
         {isMobile ? (
