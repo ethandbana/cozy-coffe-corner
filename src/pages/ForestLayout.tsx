@@ -122,7 +122,6 @@ const ForestLayout: React.FC = () => {
     'https://media.giphy.com/media/l0MYt5jH6gk5/200.gif',
     'https://media.giphy.com/media/26ufdipQqU2lhNA4g/giphy.gif',
     'https://media.giphy.com/media/xUPGcguWZHRC2HyBRS/giphy.gif',
-    'https://media.giphy.com/media/3o7abB06u9bNzA8LC8/giphy.gif',
   ];
 
   useEffect(() => {
@@ -354,9 +353,9 @@ const ForestLayout: React.FC = () => {
         }
         return post;
       }));
-      setCommentText({ ...commentText, [postId]: '' });
-      setCommentGif({ ...commentGif, [postId]: null });
-      setCommentVideo({ ...commentVideo, [postId]: null });
+      setCommentText(prev => ({ ...prev, [postId]: '' }));
+      setCommentGif(prev => ({ ...prev, [postId]: null }));
+      setCommentVideo(prev => ({ ...prev, [postId]: null }));
       setShowGifPicker(null);
     }
   };
@@ -749,7 +748,23 @@ const ForestLayout: React.FC = () => {
           </div>
         )}
         
-        <textarea placeholder="Write a caption..." value={newPostCaption} onChange={(e) => setNewPostCaption(e.target.value)} rows={3} style={{ width: '100%', padding: '12px', borderRadius: '12px', background: 'rgba(255,255,255,0.1)', border: '1px solid rgba(255,255,255,0.2)', color: 'white', outline: 'none', marginBottom: '16px', resize: 'none' }} />
+        <textarea 
+          placeholder="Write a caption..." 
+          value={newPostCaption} 
+          onChange={(e) => setNewPostCaption(e.target.value)}
+          rows={3} 
+          style={{ 
+            width: '100%', 
+            padding: '12px', 
+            borderRadius: '12px', 
+            background: 'rgba(255,255,255,0.1)', 
+            border: '1px solid rgba(255,255,255,0.2)', 
+            color: 'white', 
+            outline: 'none', 
+            marginBottom: '16px', 
+            resize: 'none' 
+          }} 
+        />
         
         <button onClick={handleCreatePost} disabled={!newPostImage && !newPostVideo} style={{ width: '100%', padding: '12px', borderRadius: '24px', background: (newPostImage || newPostVideo) ? 'linear-gradient(135deg, #667eea, #764ba2)' : 'rgba(255,255,255,0.1)', border: 'none', color: 'white', cursor: (newPostImage || newPostVideo) ? 'pointer' : 'not-allowed', fontWeight: 'bold' }}>Share Post</button>
       </div>
@@ -818,7 +833,23 @@ const ForestLayout: React.FC = () => {
         <div style={{ width: '40px', height: '40px', borderRadius: '50%', background: 'linear-gradient(135deg, #667eea, #764ba2)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           {currentUser.profileImage ? <img src={currentUser.profileImage} style={{ width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover' }} /> : currentUser.avatar}
         </div>
-        <input type="text" placeholder="What's on your mind?" style={{ flex: 1, background: 'rgba(255,255,255,0.1)', border: 'none', borderRadius: '24px', padding: '10px 16px', color: 'white', fontSize: '14px', outline: 'none', cursor: 'pointer' }} readOnly />
+        <input 
+          type="text" 
+          placeholder="What's on your mind?" 
+          style={{ 
+            flex: 1, 
+            background: 'rgba(255,255,255,0.1)', 
+            border: 'none', 
+            borderRadius: '24px', 
+            padding: '10px 16px', 
+            color: 'white', 
+            fontSize: '14px', 
+            outline: 'none', 
+            cursor: 'pointer' 
+          }} 
+          readOnly 
+          onClick={() => setShowCreatePost(true)}
+        />
         <PlusSquare size={22} style={{ color: 'rgba(255,255,255,0.7)' }} />
       </div>
       
@@ -879,9 +910,27 @@ const ForestLayout: React.FC = () => {
           <div style={{ padding: '10px 12px', borderTop: '1px solid rgba(255,255,255,0.1)', display: 'flex', gap: '10px', position: 'relative' }}>
             <button onClick={() => setShowEmojiPicker(showEmojiPicker === post.id ? null : post.id)} style={{ background: 'none', border: 'none', cursor: 'pointer' }}><Smile size={18} color="white" /></button>
             <button onClick={() => setShowGifPicker(showGifPicker === post.id ? null : post.id)} style={{ background: 'none', border: 'none', cursor: 'pointer' }}><Gift size={18} color="white" /></button>
-            <input type="text" placeholder="Add a comment..." value={commentText[post.id] || ''} onChange={(e) => setCommentText({ ...commentText, [post.id]: e.target.value })} onKeyPress={(e) => e.key === 'Enter' && handleAddComment(post.id)} style={{ flex: 1, background: 'rgba(255,255,255,0.1)', border: 'none', borderRadius: '20px', padding: '8px 12px', color: 'white', fontSize: '13px', outline: 'none' }} />
+            <input 
+              type="text" 
+              placeholder="Add a comment..." 
+              value={commentText[post.id] || ''} 
+              onChange={(e) => {
+                setCommentText(prev => ({ ...prev, [post.id]: e.target.value }));
+              }} 
+              onKeyPress={(e) => e.key === 'Enter' && handleAddComment(post.id)} 
+              style={{ 
+                flex: 1, 
+                background: 'rgba(255,255,255,0.1)', 
+                border: 'none', 
+                borderRadius: '20px', 
+                padding: '8px 12px', 
+                color: 'white', 
+                fontSize: '13px', 
+                outline: 'none' 
+              }} 
+            />
             <button onClick={() => handleAddComment(post.id)} style={{ background: 'none', border: 'none', color: '#a0c0ff', cursor: 'pointer' }}>Post</button>
-            {showGifPicker === post.id && <GifPicker postId={post.id} onSelect={(gif) => setCommentGif({ ...commentGif, [post.id]: gif })} />}
+            {showGifPicker === post.id && <GifPicker postId={post.id} onSelect={(gif) => setCommentGif(prev => ({ ...prev, [post.id]: gif }))} />}
           </div>
         </div>
       ))}
@@ -893,7 +942,20 @@ const ForestLayout: React.FC = () => {
     <div style={{ padding: '12px' }}>
       <div style={{ ...transparentStyle, marginBottom: '16px', padding: '12px', display: 'flex', alignItems: 'center', gap: '12px' }}>
         <Search size={20} style={{ color: 'rgba(255,255,255,0.6)' }} />
-        <input type="text" placeholder="Search people, posts, hashtags, or descriptions..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} style={{ flex: 1, background: 'transparent', border: 'none', color: 'white', fontSize: '16px', outline: 'none' }} />
+        <input 
+          type="text" 
+          placeholder="Search people, posts, hashtags, or descriptions..." 
+          value={searchQuery} 
+          onChange={(e) => setSearchQuery(e.target.value)} 
+          style={{ 
+            flex: 1, 
+            background: 'transparent', 
+            border: 'none', 
+            color: 'white', 
+            fontSize: '16px', 
+            outline: 'none' 
+          }} 
+        />
         {searchQuery && <X size={18} style={{ cursor: 'pointer', color: 'rgba(255,255,255,0.6)' }} onClick={() => setSearchQuery('')} />}
       </div>
       
@@ -1012,7 +1074,22 @@ const ForestLayout: React.FC = () => {
           <div style={{ padding: '12px', borderTop: '1px solid rgba(255,255,255,0.1)', display: 'flex', gap: '10px' }}>
             <button onClick={() => setShowEmojiPicker(showEmojiPicker === -1 ? null : -1)} style={{ background: 'none', border: 'none', cursor: 'pointer' }}><Smile size={20} color="white" /></button>
             <button onClick={() => sendFile(selectedChat, 'file')} style={{ background: 'none', border: 'none', cursor: 'pointer' }}><Paperclip size={20} color="white" /></button>
-            <input type="text" value={newMessage} onChange={(e) => setNewMessage(e.target.value)} onKeyPress={(e) => e.key === 'Enter' && handleSendMessage()} placeholder="Type a message..." style={{ flex: 1, background: 'rgba(255,255,255,0.1)', border: 'none', borderRadius: '24px', padding: '12px 16px', color: 'white', outline: 'none' }} />
+            <input 
+              type="text" 
+              value={newMessage} 
+              onChange={(e) => setNewMessage(e.target.value)} 
+              onKeyPress={(e) => e.key === 'Enter' && handleSendMessage()} 
+              placeholder="Type a message..." 
+              style={{ 
+                flex: 1, 
+                background: 'rgba(255,255,255,0.1)', 
+                border: 'none', 
+                borderRadius: '24px', 
+                padding: '12px 16px', 
+                color: 'white', 
+                outline: 'none' 
+              }} 
+            />
             <button onClick={handleSendMessage} style={{ background: 'linear-gradient(135deg, #667eea, #764ba2)', border: 'none', borderRadius: '24px', padding: '8px 20px', cursor: 'pointer' }}><Send size={18} color="white" /></button>
           </div>
         </div>
@@ -1157,7 +1234,23 @@ const ForestLayout: React.FC = () => {
             ))}
           </div>
           <div style={{ display: 'flex', gap: '8px' }}>
-            <input type="text" value={newMessage} onChange={(e) => setNewMessage(e.target.value)} onKeyPress={(e) => e.key === 'Enter' && handleSendMessage()} placeholder="Type..." style={{ flex: 1, background: 'rgba(255,255,255,0.1)', border: 'none', borderRadius: '20px', padding: '8px 12px', color: 'white', fontSize: '12px', outline: 'none' }} />
+            <input 
+              type="text" 
+              value={newMessage} 
+              onChange={(e) => setNewMessage(e.target.value)} 
+              onKeyPress={(e) => e.key === 'Enter' && handleSendMessage()} 
+              placeholder="Type..." 
+              style={{ 
+                flex: 1, 
+                background: 'rgba(255,255,255,0.1)', 
+                border: 'none', 
+                borderRadius: '20px', 
+                padding: '8px 12px', 
+                color: 'white', 
+                fontSize: '12px', 
+                outline: 'none' 
+              }} 
+            />
             <button onClick={handleSendMessage} style={{ background: 'linear-gradient(135deg, #667eea, #764ba2)', border: 'none', borderRadius: '20px', padding: '6px 12px', cursor: 'pointer' }}><Send size={14} color="white" /></button>
           </div>
         </div>
