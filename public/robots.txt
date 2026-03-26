@@ -1,4 +1,3 @@
 User-agent: *
 Allow: /
-
-Sitemap: https://inkoria.lovable.app/sitemap.xml
+Sitemap: https://inkoria-chi.vercel.app/sitemap.xml
