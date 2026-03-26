@@ -1,4 +1,10 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, memo, useCallback } from 'react';
+import { ShareButton } from '../components/ShareButton';
+import CommentInput from '../components/CommentInput';
+import MessageInput from '../components/MessageInput';
+import { GroupChat } from '../components/GroupChat';
+import { WhatsAppShare } from '../components/WhatsAppShare';
+import { Drafts } from '../components/Drafts';
 import { 
   Home, Search, Compass, Heart, User, PlusSquare, 
   MessageCircle, Send, MoreHorizontal, Bookmark, 
@@ -9,7 +15,7 @@ import {
   Clock, Users, TrendingUp, Calendar, Star, Zap,
   Eye, EyeOff, Shield, AlertTriangle, Download, Music,
   Gift, Flag, Volume2, VolumeX, Maximize2, Minimize2,
-  Play, Pause, File, FileText, FileImage, FileVideo
+  Play, Pause, File, FileText, FileImage, FileVideo, Save
 } from 'lucide-react';
 
 const ForestLayout: React.FC = () => {
@@ -41,6 +47,7 @@ const ForestLayout: React.FC = () => {
       location: 'San Francisco, CA',
       timeAgo: '3 hours ago',
       image: 'https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=600&auto=format',
+      video: null,
       caption: 'Sunset hike at Battery Hill\nViews like this never get old!',
       hashtags: '#SanFrancisco #Hiking #GoldenHour',
       likes: 24500,
@@ -60,6 +67,7 @@ const ForestLayout: React.FC = () => {
       location: 'Redwood Forest',
       timeAgo: '5 hours ago',
       image: 'https://images.unsplash.com/photo-1448375240586-882707db888b?w=600&auto=format',
+      video: null,
       caption: 'Walking through ancient trees 🌲✨',
       hashtags: '#Redwoods #Nature #Magic',
       likes: 12800,
@@ -69,6 +77,12 @@ const ForestLayout: React.FC = () => {
       liked: false,
       saved: false
     }
+  ]);
+
+  // ============ GROUP CHAT STATE ============
+  const [showGroupChat, setShowGroupChat] = useState<number | null>(null);
+  const [groups, setGroups] = useState([
+    { id: 1, name: 'Writers Circle', members: 3, unread: 2, lastMessage: 'Let\'s share our stories!' }
   ]);
 
   // ============ STORIES STATE ============
@@ -115,6 +129,8 @@ const ForestLayout: React.FC = () => {
   const [showSafetyModal, setShowSafetyModal] = useState(false);
   const [commentGif, setCommentGif] = useState<{[key: number]: string | null}>({});
   const [commentVideo, setCommentVideo] = useState<{[key: number]: string | null}>({});
+  const [editingPost, setEditingPost] = useState<any>(null);
+  const [showDrafts, setShowDrafts] = useState(false);
   
   // GIFs list
   const popularGifs = [
@@ -162,7 +178,6 @@ const ForestLayout: React.FC = () => {
 
   // ============ FUNCTIONS ============
   
-  // Profile Picture Upload
   const handleProfilePictureUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
@@ -175,7 +190,6 @@ const ForestLayout: React.FC = () => {
     }
   };
 
-  // Create New Post
   const handleCreatePost = () => {
     if ((newPostImage || newPostVideo) && newPostCaption) {
       const newPost = {
@@ -204,7 +218,6 @@ const ForestLayout: React.FC = () => {
     }
   };
 
-  // Upload Post Media
   const handlePostImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
@@ -223,7 +236,6 @@ const ForestLayout: React.FC = () => {
     }
   };
 
-  // Create Story
   const handleCreateStory = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
@@ -247,7 +259,6 @@ const ForestLayout: React.FC = () => {
     }
   };
 
-  // View Story
   const viewStory = (story: any) => {
     if (!story.isAdd) {
       setShowStoryViewer(story);
@@ -255,18 +266,15 @@ const ForestLayout: React.FC = () => {
     }
   };
 
-  // View Story Viewers
   const viewStoryViewers = (story: any) => {
     setShowStoryViewers(story);
   };
 
-  // Like Story
   const likeStory = (storyId: number) => {
     setStories(stories.map(s => s.id === storyId ? { ...s, likes: [...s.likes, currentUser.name] } : s));
     alert('Liked story!');
   };
 
-  // Follow/Unfollow User
   const followUser = (userId: number) => {
     setFollowedUsers([...followedUsers, userId]);
     setNotifications([{
@@ -283,7 +291,6 @@ const ForestLayout: React.FC = () => {
     setFollowedUsers(followedUsers.filter(id => id !== userId));
   };
 
-  // Like Post
   const handleLike = (postId: number) => {
     setPosts(posts.map(post => {
       if (post.id === postId) {
@@ -305,7 +312,6 @@ const ForestLayout: React.FC = () => {
     }));
   };
 
-  // Save Post
   const handleSave = (postId: number) => {
     setPosts(posts.map(post => 
       post.id === postId ? { ...post, saved: !post.saved } : post
@@ -313,29 +319,8 @@ const ForestLayout: React.FC = () => {
     alert(post.saved ? 'Removed from saved' : 'Saved to collection');
   };
 
-  // Like Comment
-  const handleLikeComment = (postId: number, commentId: number) => {
-    setPosts(posts.map(post => {
-      if (post.id === postId) {
-        return {
-          ...post,
-          comments: post.comments.map(comment => 
-            comment.id === commentId 
-              ? { ...comment, likes: (comment.likes || 0) + 1 }
-              : comment
-          )
-        };
-      }
-      return post;
-    }));
-  };
-
-  // Add Comment with GIF or Video
-  const handleAddComment = (postId: number) => {
-    const comment = commentText[postId];
-    const gif = commentGif[postId];
-    const video = commentVideo[postId];
-    if (comment?.trim() || gif || video) {
+  const handleAddComment = (postId: number, text: string) => {
+    if (text.trim()) {
       setPosts(posts.map(post => {
         if (post.id === postId) {
           return {
@@ -343,33 +328,28 @@ const ForestLayout: React.FC = () => {
             comments: [...post.comments, {
               id: post.comments.length + 1,
               username: currentUser.name,
-              text: comment || '',
+              text: text,
               time: 'Just now',
               likes: 0,
-              gif: gif || null,
-              video: video || null
+              gif: null,
+              video: null
             }]
           };
         }
         return post;
       }));
-      setCommentText(prev => ({ ...prev, [postId]: '' }));
-      setCommentGif(prev => ({ ...prev, [postId]: null }));
-      setCommentVideo(prev => ({ ...prev, [postId]: null }));
-      setShowGifPicker(null);
     }
   };
 
-  // Send Message with file
-  const handleSendMessage = () => {
-    if (newMessage.trim()) {
+  const handleSendMessage = (text: string) => {
+    if (text.trim()) {
       setMessages({
         ...messages,
         [selectedChat]: [
           ...(messages[selectedChat] || []),
           {
             id: (messages[selectedChat]?.length || 0) + 1,
-            text: newMessage,
+            text: text,
             time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
             isOwn: true,
             delivered: true,
@@ -377,11 +357,9 @@ const ForestLayout: React.FC = () => {
           }
         ]
       });
-      setNewMessage('');
     }
   };
 
-  // Send File in Chat
   const sendFile = (chatName: string, type: 'audio' | 'video' | 'file') => {
     const input = document.createElement('input');
     input.type = 'file';
@@ -417,12 +395,10 @@ const ForestLayout: React.FC = () => {
     input.click();
   };
 
-  // Start Call
   const startCall = (type: string) => {
     alert(`📞 ${type} call with ${selectedChat}...\n\nThis would connect to a real call service in production.`);
   };
 
-  // Background Upload
   const handleBackgroundUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
@@ -435,7 +411,6 @@ const ForestLayout: React.FC = () => {
     }
   };
 
-  // Edit Profile
   const handleEditProfile = () => {
     const newName = prompt('Enter your name:', currentUser.name);
     const newBio = prompt('Enter your bio:', currentUser.bio);
@@ -444,12 +419,10 @@ const ForestLayout: React.FC = () => {
     alert('Profile updated!');
   };
 
-  // Safety Settings
   const updateSafetySetting = (setting: string, value: boolean) => {
     alert(`${setting} updated to ${value ? 'ON' : 'OFF'}`);
   };
 
-  // Notifications
   const [notifications, setNotifications] = useState([
     { id: 1, user: 'sarah.w', action: 'liked your post', time: '5m ago', read: false, type: 'like', postId: 1 },
     { id: 2, user: 'mike_95', action: 'started following you', time: '1h ago', read: false, type: 'follow' },
@@ -457,7 +430,6 @@ const ForestLayout: React.FC = () => {
     { id: 4, user: 'jav.e', action: 'viewed your story', time: '1d ago', read: true, type: 'story_view' },
   ]);
 
-  // Search Results
   const searchResults = {
     users: allUsers.filter(u => u.name.toLowerCase().includes(searchQuery.toLowerCase()) || 
                                  u.username.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -467,7 +439,7 @@ const ForestLayout: React.FC = () => {
                             p.username.toLowerCase().includes(searchQuery.toLowerCase()))
   };
 
-  // ============ STORY VIEWERS MODAL ============
+  // ============ MODALS ============
   const StoryViewersModal = () => {
     if (!showStoryViewers) return null;
     return (
@@ -500,7 +472,6 @@ const ForestLayout: React.FC = () => {
     );
   };
 
-  // ============ SAFETY MODAL ============
   const SafetyModal = () => (
     <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,0.8)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center' }} onClick={() => setShowSafetyModal(false)}>
       <div style={{ width: '90%', maxWidth: '500px', ...transparentStyle, padding: '24px' }} onClick={(e) => e.stopPropagation()}>
@@ -545,261 +516,78 @@ const ForestLayout: React.FC = () => {
     </div>
   );
 
-  // ============ SETTINGS MODAL ============
-  const SettingsModal = () => {
-    const [settingsTab, setSettingsTab] = useState('account');
-    const [themePreview, setThemePreview] = useState('glass');
-    const [notificationsEnabled, setNotificationsEnabled] = useState(true);
-    const [privateAccount, setPrivateAccount] = useState(currentUser.isPrivate);
-    
-    const themesList = {
-      glass: { name: 'Glass', icon: '✨' },
-      dark: { name: 'Dark', icon: '🌙' },
-      forest: { name: 'Forest', icon: '🌲' },
-      midnight: { name: 'Midnight', icon: '🌌' },
-      sunset: { name: 'Sunset', icon: '🌅' },
-      ocean: { name: 'Ocean', icon: '🌊' },
-    };
+  const EditPostModal = () => {
+    if (!editingPost) return null;
+    const [newCaption, setNewCaption] = useState(editingPost.caption);
     
     return (
-      <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(8px)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center' }} onClick={() => setShowSettings(false)}>
-        <div style={{ width: '90%', maxWidth: '800px', maxHeight: '85vh', overflow: 'hidden', background: 'rgba(0, 0, 0, 0.3)', backdropFilter: 'blur(20px)', borderRadius: '32px', border: '1px solid rgba(255,255,255,0.2)' }} onClick={(e) => e.stopPropagation()}>
-          
-          <div style={{ padding: '20px 24px', borderBottom: '1px solid rgba(255,255,255,0.1)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <h2 style={{ color: 'white', fontSize: '24px', margin: 0 }}>Settings</h2>
-            <button onClick={() => setShowSettings(false)} style={{ background: 'none', border: 'none', cursor: 'pointer' }}><X size={24} color="white" /></button>
-          </div>
-          
-          <div style={{ display: 'flex', height: 'calc(85vh - 70px)', overflow: 'hidden' }}>
-            <div style={{ width: '200px', borderRight: '1px solid rgba(255,255,255,0.1)', padding: '16px 8px', overflowY: 'auto' }}>
-              {[
-                { icon: User, label: 'Account', tab: 'account' },
-                { icon: Bell, label: 'Notifications', tab: 'notifications' },
-                { icon: Palette, label: 'Theme', tab: 'theme' },
-                { icon: Globe, label: 'Privacy', tab: 'privacy' },
-                { icon: Shield, label: 'Safety', tab: 'safety' },
-                { icon: Settings, label: 'Preferences', tab: 'preferences' },
-                { icon: HelpCircle, label: 'Help', tab: 'help' },
-                { icon: LogOut, label: 'Log Out', tab: 'logout' },
-              ].map(item => (
-                <button key={item.tab} onClick={() => setSettingsTab(item.tab)} style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '12px', borderRadius: '12px', width: '100%', background: settingsTab === item.tab ? 'rgba(100,150,255,0.2)' : 'transparent', border: 'none', color: settingsTab === item.tab ? 'white' : 'rgba(255,255,255,0.7)', cursor: 'pointer', marginBottom: '4px' }}>
-                  <item.icon size={18} /><span style={{ fontSize: '14px' }}>{item.label}</span>
-                </button>
-              ))}
-            </div>
-            
-            <div style={{ flex: 1, padding: '20px 24px', overflowY: 'auto' }}>
-              {settingsTab === 'account' && (
-                <div>
-                  <h3 style={{ color: 'white', marginBottom: '20px' }}>Account Information</h3>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '20px', marginBottom: '24px', padding: '16px', background: 'rgba(255,255,255,0.05)', borderRadius: '20px' }}>
-                    <div style={{ position: 'relative' }}>
-                      <div style={{ width: '80px', height: '80px', borderRadius: '50%', background: 'linear-gradient(135deg, #667eea, #764ba2)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '40px' }}>
-                        {currentUser.profileImage ? <img src={currentUser.profileImage} style={{ width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover' }} /> : currentUser.avatar}
-                      </div>
-                      <label style={{ position: 'absolute', bottom: 0, right: 0, background: '#7c9cff', borderRadius: '50%', padding: '8px', cursor: 'pointer' }}>
-                        <Camera size={16} color="white" />
-                        <input type="file" accept="image/*" onChange={handleProfilePictureUpload} style={{ display: 'none' }} />
-                      </label>
-                    </div>
-                    <div>
-                      <h4 style={{ color: 'white', marginBottom: '4px' }}>{currentUser.name}</h4>
-                      <p style={{ color: 'rgba(255,255,255,0.6)', fontSize: '13px' }}>{currentUser.email}</p>
-                      {currentUser.verified && <span style={{ color: '#7c9cff', fontSize: '11px' }}>✓ Verified Account</span>}
-                    </div>
-                  </div>
-                  <div style={{ marginBottom: '16px' }}>
-                    <label style={{ color: 'rgba(255,255,255,0.7)', fontSize: '13px', display: 'block', marginBottom: '8px' }}>Name</label>
-                    <input type="text" defaultValue={currentUser.name} style={{ width: '100%', padding: '12px', borderRadius: '12px', background: 'rgba(255,255,255,0.1)', border: '1px solid rgba(255,255,255,0.2)', color: 'white', outline: 'none' }} />
-                  </div>
-                  <div style={{ marginBottom: '16px' }}>
-                    <label style={{ color: 'rgba(255,255,255,0.7)', fontSize: '13px', display: 'block', marginBottom: '8px' }}>Username</label>
-                    <input type="text" defaultValue={currentUser.username} style={{ width: '100%', padding: '12px', borderRadius: '12px', background: 'rgba(255,255,255,0.1)', border: '1px solid rgba(255,255,255,0.2)', color: 'white', outline: 'none' }} />
-                  </div>
-                  <div style={{ marginBottom: '16px' }}>
-                    <label style={{ color: 'rgba(255,255,255,0.7)', fontSize: '13px', display: 'block', marginBottom: '8px' }}>Bio</label>
-                    <textarea rows={3} defaultValue={currentUser.bio} style={{ width: '100%', padding: '12px', borderRadius: '12px', background: 'rgba(255,255,255,0.1)', border: '1px solid rgba(255,255,255,0.2)', color: 'white', outline: 'none', resize: 'none' }} />
-                  </div>
-                  <button onClick={handleEditProfile} style={{ padding: '12px 24px', borderRadius: '24px', background: 'linear-gradient(135deg, #667eea, #764ba2)', border: 'none', color: 'white', cursor: 'pointer', width: '100%' }}>Save Changes</button>
-                </div>
-              )}
-              
-              {settingsTab === 'theme' && (
-                <div>
-                  <h3 style={{ color: 'white', marginBottom: '20px' }}>Appearance</h3>
-                  <div style={{ marginBottom: '20px' }}>
-                    <label style={{ color: 'rgba(255,255,255,0.7)', fontSize: '13px', display: 'block', marginBottom: '12px' }}>Theme Style</label>
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '12px' }}>
-                      {Object.entries(themesList).map(([key, theme]) => (
-                        <button key={key} onClick={() => setThemePreview(key)} style={{ padding: '12px', borderRadius: '16px', background: themePreview === key ? 'rgba(100,150,255,0.3)' : 'rgba(255,255,255,0.05)', border: themePreview === key ? '2px solid #7c9cff' : '1px solid rgba(255,255,255,0.1)', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '12px' }}>
-                          <span style={{ fontSize: '24px' }}>{theme.icon}</span><span style={{ color: 'white' }}>{theme.name}</span>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                  <div style={{ marginBottom: '20px' }}>
-                    <label style={{ color: 'rgba(255,255,255,0.7)', fontSize: '13px', display: 'block', marginBottom: '12px' }}>Custom Background</label>
-                    <label style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '16px', background: 'rgba(255,255,255,0.05)', borderRadius: '16px', cursor: 'pointer', justifyContent: 'center' }}>
-                      <Upload size={20} /><span>Upload Image</span><input type="file" accept="image/*" onChange={handleBackgroundUpload} style={{ display: 'none' }} />
-                    </label>
-                    <p style={{ color: 'rgba(255,255,255,0.5)', fontSize: '11px', marginTop: '8px', textAlign: 'center' }}>Upload any image as your app background</p>
-                  </div>
-                </div>
-              )}
-              
-              {settingsTab === 'privacy' && (
-                <div>
-                  <h3 style={{ color: 'white', marginBottom: '20px' }}>Privacy Settings</h3>
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '16px', background: 'rgba(255,255,255,0.05)', borderRadius: '16px', marginBottom: '12px' }}>
-                    <div><div style={{ color: 'white', marginBottom: '4px' }}>Private Account</div><div style={{ color: 'rgba(255,255,255,0.5)', fontSize: '12px' }}>Only people you approve can see your posts</div></div>
-                    <button onClick={() => setPrivateAccount(!privateAccount)} style={{ width: '44px', height: '24px', borderRadius: '24px', background: privateAccount ? '#7c9cff' : 'rgba(255,255,255,0.2)', border: 'none', cursor: 'pointer', position: 'relative' }}>
-                      <div style={{ width: '20px', height: '20px', borderRadius: '50%', background: 'white', position: 'absolute', top: '2px', left: privateAccount ? '22px' : '2px', transition: 'left 0.2s' }} />
-                    </button>
-                  </div>
-                  <div style={{ padding: '16px', background: 'rgba(255,255,255,0.05)', borderRadius: '16px', marginBottom: '12px' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '16px' }}><Lock size={20} color="white" /><span style={{ color: 'white' }}>Change Password</span></div>
-                    <button onClick={() => alert('Password change form')} style={{ padding: '10px', borderRadius: '12px', background: 'rgba(255,255,255,0.1)', border: 'none', color: 'white', cursor: 'pointer', width: '100%' }}>Update Password</button>
-                  </div>
-                  <div style={{ padding: '16px', background: 'rgba(255,255,255,0.05)', borderRadius: '16px' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '16px' }}><Eye size={20} color="white" /><span style={{ color: 'white' }}>Data & Activity</span></div>
-                    <button onClick={() => alert('Clear search history')} style={{ padding: '10px', borderRadius: '12px', background: 'rgba(255,255,255,0.1)', border: 'none', color: '#ff6b6b', cursor: 'pointer', width: '100%' }}>Clear Search History</button>
-                  </div>
-                </div>
-              )}
-              
-              {settingsTab === 'safety' && (
-                <div>
-                  <h3 style={{ color: 'white', marginBottom: '20px' }}>Safety Controls</h3>
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '16px', background: 'rgba(255,255,255,0.05)', borderRadius: '16px', marginBottom: '12px' }}>
-                    <div><div style={{ color: 'white', marginBottom: '4px' }}>Hide Offensive Comments</div><div style={{ color: 'rgba(255,255,255,0.5)', fontSize: '12px' }}>Automatically hide harmful comments</div></div>
-                    <button onClick={() => updateSafetySetting('Hide Offensive Comments', true)} style={{ width: '44px', height: '24px', borderRadius: '24px', background: '#7c9cff', border: 'none', cursor: 'pointer' }}><div style={{ width: '20px', height: '20px', borderRadius: '50%', background: 'white', margin: '2px 22px' }} /></button>
-                  </div>
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '16px', background: 'rgba(255,255,255,0.05)', borderRadius: '16px', marginBottom: '12px' }}>
-                    <div><div style={{ color: 'white', marginBottom: '4px' }}>Sensitive Content Control</div><div style={{ color: 'rgba(255,255,255,0.5)', fontSize: '12px' }}>Limit sensitive posts in feed</div></div>
-                    <select style={{ padding: '6px', borderRadius: '12px', background: 'rgba(255,255,255,0.1)', border: 'none', color: 'white' }}>
-                      <option>Standard</option><option>Less</option><option>More</option>
-                    </select>
-                  </div>
-                  <button onClick={() => setShowSafetyModal(true)} style={{ width: '100%', padding: '12px', borderRadius: '24px', background: 'rgba(255,255,255,0.1)', border: 'none', color: 'white', cursor: 'pointer', marginTop: '12px' }}>
-                    <Shield size={18} style={{ display: 'inline', marginRight: '8px' }} /> Advanced Safety Settings
-                  </button>
-                </div>
-              )}
-              
-              {settingsTab === 'help' && (
-                <div>
-                  <h3 style={{ color: 'white', marginBottom: '20px' }}>Help & Support</h3>
-                  <div style={{ padding: '16px', background: 'rgba(255,255,255,0.05)', borderRadius: '16px', marginBottom: '12px', cursor: 'pointer' }} onClick={() => alert('Help Center - Coming Soon!')}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}><HelpCircle size={20} color="white" /><span style={{ color: 'white' }}>Help Center</span></div>
-                  </div>
-                  <div style={{ padding: '16px', background: 'rgba(255,255,255,0.05)', borderRadius: '16px', marginBottom: '12px', cursor: 'pointer' }} onClick={() => alert('Contact Support - support@inkoria.com')}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}><MessageCircle size={20} color="white" /><span style={{ color: 'white' }}>Contact Support</span></div>
-                  </div>
-                  <div style={{ padding: '16px', background: 'rgba(255,255,255,0.05)', borderRadius: '16px' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '8px' }}><Settings size={20} color="white" /><span style={{ color: 'white' }}>About Inkoria</span></div>
-                    <div style={{ color: 'rgba(255,255,255,0.5)', fontSize: '12px' }}>Version 2.0.0</div>
-                  </div>
-                </div>
-              )}
-              
-              {settingsTab === 'logout' && (
-                <div style={{ textAlign: 'center', padding: '40px 20px' }}>
-                  <LogOut size={48} color="white" style={{ marginBottom: '20px' }} />
-                  <h3 style={{ color: 'white', marginBottom: '12px' }}>Log Out?</h3>
-                  <p style={{ color: 'rgba(255,255,255,0.6)', marginBottom: '24px' }}>Are you sure you want to log out of your account?</p>
-                  <div style={{ display: 'flex', gap: '12px' }}>
-                    <button onClick={() => setShowSettings(false)} style={{ flex: 1, padding: '12px', borderRadius: '24px', background: 'rgba(255,255,255,0.1)', border: 'none', color: 'white', cursor: 'pointer' }}>Cancel</button>
-                    <button onClick={() => alert('Logged out!')} style={{ flex: 1, padding: '12px', borderRadius: '24px', background: '#ff6b6b', border: 'none', color: 'white', cursor: 'pointer' }}>Log Out</button>
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-      </div>
-    );
-  };
-
-  // ============ CREATE POST MODAL ============
-  const CreatePostModal = () => (
-    <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,0.8)', backdropFilter: 'blur(8px)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center' }} onClick={() => setShowCreatePost(false)}>
-      <div style={{ width: '90%', maxWidth: '500px', ...transparentStyle, padding: '24px' }} onClick={(e) => e.stopPropagation()}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-          <h2 style={{ color: 'white', margin: 0 }}>Create New Post</h2>
-          <button onClick={() => setShowCreatePost(false)} style={{ background: 'none', border: 'none', cursor: 'pointer' }}><X size={24} color="white" /></button>
-        </div>
-        
-        <div style={{ display: 'flex', gap: '12px', marginBottom: '16px' }}>
-          <button onClick={() => setNewPostType('image')} style={{ flex: 1, padding: '8px', borderRadius: '12px', background: newPostType === 'image' ? 'rgba(100,150,255,0.3)' : 'rgba(255,255,255,0.05)', border: 'none', color: 'white', cursor: 'pointer' }}><Image size={18} /> Photo</button>
-          <button onClick={() => setNewPostType('video')} style={{ flex: 1, padding: '8px', borderRadius: '12px', background: newPostType === 'video' ? 'rgba(100,150,255,0.3)' : 'rgba(255,255,255,0.05)', border: 'none', color: 'white', cursor: 'pointer' }}><VideoIcon size={18} /> Video</button>
-        </div>
-        
-        {!newPostImage && !newPostVideo ? (
-          <label style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '16px', padding: '40px', background: 'rgba(255,255,255,0.05)', borderRadius: '16px', cursor: 'pointer', marginBottom: '16px' }}>
-            {newPostType === 'image' ? <Camera size={48} color="white" /> : <VideoIcon size={48} color="white" />}
-            <span style={{ color: 'white' }}>Tap to add {newPostType}</span>
-            <input type="file" accept={newPostType === 'image' ? "image/*" : "video/*"} onChange={newPostType === 'image' ? handlePostImageUpload : handlePostVideoUpload} style={{ display: 'none' }} />
-          </label>
-        ) : (
-          <div style={{ marginBottom: '16px' }}>
-            {newPostImage && <img src={newPostImage} style={{ width: '100%', borderRadius: '16px', maxHeight: '300px', objectFit: 'cover' }} />}
-            {newPostVideo && <video src={newPostVideo} controls style={{ width: '100%', borderRadius: '16px', maxHeight: '300px' }} />}
-            <button onClick={() => { setNewPostImage(null); setNewPostVideo(null); }} style={{ marginTop: '8px', background: 'rgba(255,255,255,0.1)', border: 'none', padding: '8px', borderRadius: '8px', color: 'white', cursor: 'pointer' }}>Change</button>
-          </div>
-        )}
-        
-        <textarea 
-          placeholder="Write a caption..." 
-          value={newPostCaption} 
-          onChange={(e) => setNewPostCaption(e.target.value)}
-          rows={3} 
-          style={{ 
-            width: '100%', 
-            padding: '12px', 
-            borderRadius: '12px', 
-            background: 'rgba(255,255,255,0.1)', 
-            border: '1px solid rgba(255,255,255,0.2)', 
-            color: 'white', 
-            outline: 'none', 
-            marginBottom: '16px', 
-            resize: 'none' 
-          }} 
-        />
-        
-        <button onClick={handleCreatePost} disabled={!newPostImage && !newPostVideo} style={{ width: '100%', padding: '12px', borderRadius: '24px', background: (newPostImage || newPostVideo) ? 'linear-gradient(135deg, #667eea, #764ba2)' : 'rgba(255,255,255,0.1)', border: 'none', color: 'white', cursor: (newPostImage || newPostVideo) ? 'pointer' : 'not-allowed', fontWeight: 'bold' }}>Share Post</button>
-      </div>
-    </div>
-  );
-
-  // ============ GIF PICKER ============
-  const GifPicker = ({ postId, onSelect }: { postId: number, onSelect: (gif: string) => void }) => (
-    <div style={{ position: 'absolute', bottom: '50px', left: 0, right: 0, background: 'rgba(0,0,0,0.9)', borderRadius: '16px', padding: '12px', zIndex: 100 }}>
-      <div style={{ display: 'flex', gap: '8px', overflowX: 'auto' }}>
-        {popularGifs.map((gif, i) => (
-          <img key={i} src={gif} onClick={() => onSelect(gif)} style={{ width: '80px', height: '80px', objectFit: 'cover', borderRadius: '8px', cursor: 'pointer' }} />
-        ))}
-      </div>
-    </div>
-  );
-
-  // ============ STORY VIEWER ============
-  const StoryViewer = () => {
-    if (!showStoryViewer) return null;
-    return (
-      <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,0.9)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center' }} onClick={() => setShowStoryViewer(null)}>
-        <div style={{ textAlign: 'center' }} onClick={(e) => e.stopPropagation()}>
-          <div style={{ width: '80vw', maxWidth: '400px', aspectRatio: '9/16', background: 'linear-gradient(135deg, #667eea, #764ba2)', borderRadius: '20px', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '16px', position: 'relative' }}>
-            {showStoryViewer.image ? <img src={showStoryViewer.image} style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '20px' }} /> : <span style={{ fontSize: '64px' }}>{showStoryViewer.avatar}</span>}
-            <div style={{ position: 'absolute', bottom: '16px', right: '16px', display: 'flex', gap: '12px' }}>
-              <button onClick={() => likeStory(showStoryViewer.id)} style={{ background: 'rgba(0,0,0,0.5)', borderRadius: '50%', padding: '8px', border: 'none', cursor: 'pointer' }}><Heart size={20} color="white" /></button>
-              <button onClick={() => viewStoryViewers(showStoryViewer)} style={{ background: 'rgba(0,0,0,0.5)', borderRadius: '50%', padding: '8px', border: 'none', cursor: 'pointer' }}><Eye size={20} color="white" /></button>
-            </div>
-          </div>
-          <p style={{ color: 'white' }}>{showStoryViewer.username}</p>
-          <p style={{ color: 'rgba(255,255,255,0.6)', fontSize: '12px' }}>{showStoryViewer.time || 'Just now'}</p>
-          <div style={{ display: 'flex', gap: '16px', justifyContent: 'center', marginTop: '12px' }}>
-            <button onClick={() => likeStory(showStoryViewer.id)} style={{ background: 'none', border: 'none', color: 'white', cursor: 'pointer' }}>❤️ {showStoryViewer.likes?.length || 0}</button>
-            <button onClick={() => viewStoryViewers(showStoryViewer)} style={{ background: 'none', border: 'none', color: 'white', cursor: 'pointer' }}>👁️ {showStoryViewer.viewers?.length || 0}</button>
+      <div style={{
+        position: 'fixed',
+        inset: 0,
+        background: 'rgba(0,0,0,0.8)',
+        zIndex: 2000,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center'
+      }} onClick={() => setEditingPost(null)}>
+        <div style={{
+          background: '#1a1a2e',
+          borderRadius: '20px',
+          padding: '24px',
+          width: '400px'
+        }} onClick={(e) => e.stopPropagation()}>
+          <h3 style={{ color: 'white', marginBottom: '16px' }}>Edit Post</h3>
+          <textarea
+            value={newCaption}
+            onChange={(e) => setNewCaption(e.target.value)}
+            rows={4}
+            style={{
+              width: '100%',
+              padding: '12px',
+              borderRadius: '12px',
+              background: 'rgba(255,255,255,0.1)',
+              border: '1px solid rgba(255,255,255,0.2)',
+              color: 'white',
+              outline: 'none',
+              marginBottom: '16px',
+              resize: 'none'
+            }}
+          />
+          <div style={{ display: 'flex', gap: '12px' }}>
+            <button
+              onClick={() => setEditingPost(null)}
+              style={{
+                flex: 1,
+                padding: '10px',
+                borderRadius: '12px',
+                background: 'rgba(255,255,255,0.1)',
+                border: 'none',
+                color: 'white',
+                cursor: 'pointer'
+              }}
+            >
+              Cancel
+            </button>
+            <button
+              onClick={() => {
+                setPosts(posts.map(post => 
+                  post.id === editingPost.id ? { ...post, caption: newCaption } : post
+                ));
+                setEditingPost(null);
+                alert('Post updated!');
+              }}
+              style={{
+                flex: 1,
+                padding: '10px',
+                borderRadius: '12px',
+                background: 'linear-gradient(135deg, #667eea, #764ba2)',
+                border: 'none',
+                color: 'white',
+                cursor: 'pointer'
+              }}
+            >
+              Save
+            </button>
           </div>
         </div>
       </div>
@@ -809,7 +597,6 @@ const ForestLayout: React.FC = () => {
   // ============ HOME PAGE ============
   const HomePage = () => (
     <div style={{ paddingBottom: isMobile ? '70px' : '20px' }}>
-      {/* Stories */}
       <div style={{ ...transparentStyle, margin: '12px', padding: '12px', overflowX: 'auto', display: 'flex', gap: '12px' }}>
         {displayStories.map((story, index) => (
           <div key={index} onClick={() => story.isAdd ? document.getElementById('story-upload')?.click() : viewStory(stories.find(s => s.username === story.username))} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px', cursor: 'pointer' }}>
@@ -828,7 +615,6 @@ const ForestLayout: React.FC = () => {
         <input id="story-upload" type="file" accept="image/*" onChange={handleCreateStory} style={{ display: 'none' }} />
       </div>
       
-      {/* Create Post */}
       <div style={{ ...transparentStyle, margin: '12px', padding: '12px', display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer' }} onClick={() => setShowCreatePost(true)}>
         <div style={{ width: '40px', height: '40px', borderRadius: '50%', background: 'linear-gradient(135deg, #667eea, #764ba2)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           {currentUser.profileImage ? <img src={currentUser.profileImage} style={{ width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover' }} /> : currentUser.avatar}
@@ -853,7 +639,6 @@ const ForestLayout: React.FC = () => {
         <PlusSquare size={22} style={{ color: 'rgba(255,255,255,0.7)' }} />
       </div>
       
-      {/* Posts */}
       {posts.map((post) => (
         <div key={post.id} style={{ ...transparentStyle, margin: '12px', overflow: 'hidden' }}>
           <div style={{ padding: '12px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -870,7 +655,19 @@ const ForestLayout: React.FC = () => {
                 <div style={{ color: 'rgba(255,255,255,0.7)', fontSize: '11px' }}>{post.location}</div>
               </div>
             </div>
-            <MoreHorizontal size={18} style={{ color: 'white', cursor: 'pointer' }} />
+            <div style={{ display: 'flex', gap: '8px' }}>
+              <MoreHorizontal size={18} style={{ color: 'white', cursor: 'pointer' }} />
+              {post.userId === currentUser.id && (
+                <>
+                  <button onClick={() => setEditingPost(post)} style={{ background: 'none', border: 'none', cursor: 'pointer' }}>
+                    <Edit2 size={18} color="white" />
+                  </button>
+                  <button onClick={() => { if (window.confirm('Delete this post?')) setPosts(posts.filter(p => p.id !== post.id)); }} style={{ background: 'none', border: 'none', cursor: 'pointer' }}>
+                    <Trash2 size={18} color="#ff6b6b" />
+                  </button>
+                </>
+              )}
+            </div>
           </div>
           
           {post.image && <div style={{ width: '100%', aspectRatio: '1 / 1', backgroundImage: `url(${post.image})`, backgroundSize: 'cover', backgroundPosition: 'center', cursor: 'pointer' }} />}
@@ -882,7 +679,8 @@ const ForestLayout: React.FC = () => {
                 {post.liked ? <Heart size={22} fill="#ff6b6b" color="#ff6b6b" /> : <Heart size={22} color="white" />}
               </button>
               <MessageCircle size={22} color="white" style={{ cursor: 'pointer' }} />
-              <Send size={22} color="white" style={{ cursor: 'pointer' }} />
+              <ShareButton postId={post.id} postTitle={post.caption.split('\n')[0]} />
+              <WhatsAppShare postId={post.id} postTitle={post.caption.split('\n')[0]} />
             </div>
             <button onClick={() => handleSave(post.id)} style={{ background: 'none', border: 'none', cursor: 'pointer' }}>
               {post.saved ? <Bookmark size={22} fill="#feca57" color="#feca57" /> : <Bookmark size={22} color="white" />}
@@ -907,31 +705,7 @@ const ForestLayout: React.FC = () => {
             </div>
           )}
           
-          <div style={{ padding: '10px 12px', borderTop: '1px solid rgba(255,255,255,0.1)', display: 'flex', gap: '10px', position: 'relative' }}>
-            <button onClick={() => setShowEmojiPicker(showEmojiPicker === post.id ? null : post.id)} style={{ background: 'none', border: 'none', cursor: 'pointer' }}><Smile size={18} color="white" /></button>
-            <button onClick={() => setShowGifPicker(showGifPicker === post.id ? null : post.id)} style={{ background: 'none', border: 'none', cursor: 'pointer' }}><Gift size={18} color="white" /></button>
-            <input 
-              type="text" 
-              placeholder="Add a comment..." 
-              value={commentText[post.id] || ''} 
-              onChange={(e) => {
-                setCommentText(prev => ({ ...prev, [post.id]: e.target.value }));
-              }} 
-              onKeyPress={(e) => e.key === 'Enter' && handleAddComment(post.id)} 
-              style={{ 
-                flex: 1, 
-                background: 'rgba(255,255,255,0.1)', 
-                border: 'none', 
-                borderRadius: '20px', 
-                padding: '8px 12px', 
-                color: 'white', 
-                fontSize: '13px', 
-                outline: 'none' 
-              }} 
-            />
-            <button onClick={() => handleAddComment(post.id)} style={{ background: 'none', border: 'none', color: '#a0c0ff', cursor: 'pointer' }}>Post</button>
-            {showGifPicker === post.id && <GifPicker postId={post.id} onSelect={(gif) => setCommentGif(prev => ({ ...prev, [post.id]: gif }))} />}
-          </div>
+          <CommentInput postId={post.id} onAddComment={handleAddComment} />
         </div>
       ))}
     </div>
@@ -942,20 +716,7 @@ const ForestLayout: React.FC = () => {
     <div style={{ padding: '12px' }}>
       <div style={{ ...transparentStyle, marginBottom: '16px', padding: '12px', display: 'flex', alignItems: 'center', gap: '12px' }}>
         <Search size={20} style={{ color: 'rgba(255,255,255,0.6)' }} />
-        <input 
-          type="text" 
-          placeholder="Search people, posts, hashtags, or descriptions..." 
-          value={searchQuery} 
-          onChange={(e) => setSearchQuery(e.target.value)} 
-          style={{ 
-            flex: 1, 
-            background: 'transparent', 
-            border: 'none', 
-            color: 'white', 
-            fontSize: '16px', 
-            outline: 'none' 
-          }} 
-        />
+        <input type="text" placeholder="Search people, posts, hashtags..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} style={{ flex: 1, background: 'transparent', border: 'none', color: 'white', fontSize: '16px', outline: 'none' }} />
         {searchQuery && <X size={18} style={{ cursor: 'pointer', color: 'rgba(255,255,255,0.6)' }} onClick={() => setSearchQuery('')} />}
       </div>
       
@@ -968,10 +729,7 @@ const ForestLayout: React.FC = () => {
                 <div key={user.id} style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '10px', background: 'rgba(255,255,255,0.05)', borderRadius: '12px', marginBottom: '8px' }}>
                   <div style={{ width: '44px', height: '44px', borderRadius: '50%', background: 'linear-gradient(135deg, #667eea, #764ba2)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '20px' }}>{user.avatar}</div>
                   <div style={{ flex: 1 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                      <span style={{ color: 'white', fontWeight: 'bold' }}>{user.name}</span>
-                      {user.verified && <CheckCircle size={12} color="#7c9cff" />}
-                    </div>
+                    <div><span style={{ color: 'white', fontWeight: 'bold' }}>{user.name}</span>{user.verified && <CheckCircle size={12} color="#7c9cff" />}</div>
                     <div style={{ color: 'rgba(255,255,255,0.6)', fontSize: '11px' }}>{user.bio}</div>
                   </div>
                   <button onClick={() => followedUsers.includes(user.id) ? unfollowUser(user.id) : followUser(user.id)} style={{ padding: '6px 16px', borderRadius: '20px', background: followedUsers.includes(user.id) ? 'rgba(100,150,255,0.3)' : 'rgba(255,255,255,0.1)', border: 'none', color: 'white', cursor: 'pointer' }}>
@@ -1019,6 +777,27 @@ const ForestLayout: React.FC = () => {
       {!selectedChat || isMobile ? (
         <div style={{ ...transparentStyle, padding: '16px' }}>
           <h3 style={{ color: 'white', marginBottom: '12px' }}>Messages</h3>
+          
+          <div style={{ marginBottom: '16px' }}>
+            <button onClick={() => setShowGroupChat(1)} style={{ width: '100%', padding: '12px', borderRadius: '24px', background: 'linear-gradient(135deg, #667eea, #764ba2)', border: 'none', color: 'white', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px', justifyContent: 'center' }}>
+              <Users size={18} /> Create New Group
+            </button>
+          </div>
+          
+          {groups.map(group => (
+            <div key={group.id} onClick={() => setShowGroupChat(group.id)} style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '12px', borderRadius: '16px', marginBottom: '8px', cursor: 'pointer', background: 'rgba(255,255,255,0.05)' }}>
+              <div style={{ width: '48px', height: '48px', borderRadius: '50%', background: 'linear-gradient(135deg, #667eea, #764ba2)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '20px' }}>👥</div>
+              <div style={{ flex: 1 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                  <span style={{ color: 'white', fontWeight: group.unread ? 'bold' : 'normal' }}>{group.name}</span>
+                  <span style={{ color: 'rgba(255,255,255,0.5)', fontSize: '10px' }}>2m ago</span>
+                </div>
+                <span style={{ color: 'rgba(255,255,255,0.6)', fontSize: '12px' }}>{group.lastMessage}</span>
+              </div>
+              {group.unread > 0 && <div style={{ width: '20px', height: '20px', background: '#7c9cff', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '10px', color: 'white' }}>{group.unread}</div>}
+            </div>
+          ))}
+          
           {conversations.map(conv => (
             <div key={conv.id} onClick={() => setSelectedChat(conv.name)} style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '12px', background: 'rgba(255,255,255,0.05)', borderRadius: '12px', marginBottom: '8px', cursor: 'pointer' }}>
               <div style={{ position: 'relative' }}>
@@ -1026,11 +805,9 @@ const ForestLayout: React.FC = () => {
                 {conv.online && <div style={{ position: 'absolute', bottom: '2px', right: '2px', width: '10px', height: '10px', borderRadius: '50%', background: '#4ade80', border: '2px solid #000' }} />}
               </div>
               <div style={{ flex: 1 }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between' }}><span style={{ color: 'white', fontWeight: conv.unread ? 'bold' : 'normal' }}>{conv.name}</span><span style={{ color: 'rgba(255,255,255,0.5)', fontSize: '10px' }}>{conv.time}</span></div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                  <span style={{ color: 'rgba(255,255,255,0.6)', fontSize: '12px' }}>{conv.message}</span>
-                  {conv.typing && <span style={{ color: '#7c9cff', fontSize: '10px' }}>typing...</span>}
-                </div>
+                <div><span style={{ color: 'white', fontWeight: conv.unread ? 'bold' : 'normal' }}>{conv.name}</span><span style={{ color: 'rgba(255,255,255,0.5)', fontSize: '10px', float: 'right' }}>{conv.time}</span></div>
+                <span style={{ color: 'rgba(255,255,255,0.6)', fontSize: '12px' }}>{conv.message}</span>
+                {conv.typing && <span style={{ color: '#7c9cff', fontSize: '10px' }}>typing...</span>}
               </div>
               {conv.unread && <div style={{ width: '8px', height: '8px', background: '#7c9cff', borderRadius: '50%' }} />}
             </div>
@@ -1041,25 +818,27 @@ const ForestLayout: React.FC = () => {
           <div style={{ padding: '16px', borderBottom: '1px solid rgba(255,255,255,0.1)', display: 'flex', alignItems: 'center', gap: '12px' }}>
             {isMobile && <ArrowLeft size={20} style={{ cursor: 'pointer', color: 'white' }} onClick={() => setSelectedChat('')} />}
             <div style={{ width: '44px', height: '44px', borderRadius: '50%', background: 'linear-gradient(135deg, #667eea, #764ba2)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{selectedChat[0]}</div>
-            <div style={{ flex: 1 }}><div style={{ color: 'white', fontWeight: 'bold' }}>{selectedChat}</div><div style={{ color: '#4ade80', fontSize: '11px' }}>Online</div></div>
-            <button onClick={() => sendFile(selectedChat, 'audio')} style={{ background: 'none', border: 'none', cursor: 'pointer' }}><Mic size={20} color="white" /></button>
-            <button onClick={() => sendFile(selectedChat, 'video')} style={{ background: 'none', border: 'none', cursor: 'pointer' }}><Video size={20} color="white" /></button>
-            <button onClick={() => sendFile(selectedChat, 'file')} style={{ background: 'none', border: 'none', cursor: 'pointer' }}><Paperclip size={20} color="white" /></button>
-            <button onClick={() => startCall('Audio')} style={{ background: 'none', border: 'none', cursor: 'pointer' }}><Phone size={20} color="white" /></button>
-            <button onClick={() => startCall('Video')} style={{ background: 'none', border: 'none', cursor: 'pointer' }}><VideoIcon size={20} color="white" /></button>
+            <div><div style={{ color: 'white', fontWeight: 'bold' }}>{selectedChat}</div><div style={{ color: '#4ade80', fontSize: '11px' }}>Online</div></div>
+            <div style={{ marginLeft: 'auto', display: 'flex', gap: '8px' }}>
+              <button onClick={() => sendFile(selectedChat, 'audio')}><Mic size={18} color="white" /></button>
+              <button onClick={() => sendFile(selectedChat, 'video')}><Video size={18} color="white" /></button>
+              <button onClick={() => sendFile(selectedChat, 'file')}><Paperclip size={18} color="white" /></button>
+              <button onClick={() => startCall('Audio')}><Phone size={18} color="white" /></button>
+              <button onClick={() => startCall('Video')}><VideoIcon size={18} color="white" /></button>
+            </div>
           </div>
           <div style={{ flex: 1, overflowY: 'auto', padding: '16px' }}>
             {(messages[selectedChat] || []).map((msg) => (
               <div key={msg.id} style={{ display: 'flex', justifyContent: msg.isOwn ? 'flex-end' : 'flex-start', marginBottom: '12px' }}>
-                <div style={{ maxWidth: '75%', background: msg.isOwn ? 'rgba(100,150,255,0.4)' : 'rgba(255,255,255,0.15)', padding: '10px 14px', borderRadius: msg.isOwn ? '18px 18px 4px 18px' : '18px 18px 18px 4px', fontSize: '14px', color: 'white' }}>
+                <div style={{ maxWidth: '75%', background: msg.isOwn ? 'rgba(100,150,255,0.4)' : 'rgba(255,255,255,0.15)', padding: '10px 14px', borderRadius: msg.isOwn ? '18px 18px 4px 18px' : '18px 18px 18px 4px' }}>
                   {msg.text}
                   {msg.file && (
                     <div style={{ marginTop: '8px', padding: '8px', background: 'rgba(255,255,255,0.1)', borderRadius: '8px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      {msg.file.type.startsWith('image/') && <Image size={24} />}
-                      {msg.file.type.startsWith('video/') && <VideoIcon size={24} />}
-                      {msg.file.type.startsWith('audio/') && <Music size={24} />}
+                      {msg.file.type.startsWith('image/') && <Image size={20} />}
+                      {msg.file.type.startsWith('video/') && <VideoIcon size={20} />}
+                      {msg.file.type.startsWith('audio/') && <Music size={20} />}
                       <span style={{ fontSize: '12px' }}>{msg.file.name}</span>
-                      <Download size={16} style={{ cursor: 'pointer' }} onClick={() => window.open(msg.file?.url)} />
+                      <Download size={14} style={{ cursor: 'pointer' }} onClick={() => window.open(msg.file?.url)} />
                     </div>
                   )}
                   <div style={{ fontSize: '10px', color: 'rgba(255,255,255,0.5)', marginTop: '4px', display: 'flex', alignItems: 'center', gap: '4px' }}>
@@ -1071,27 +850,7 @@ const ForestLayout: React.FC = () => {
               </div>
             ))}
           </div>
-          <div style={{ padding: '12px', borderTop: '1px solid rgba(255,255,255,0.1)', display: 'flex', gap: '10px' }}>
-            <button onClick={() => setShowEmojiPicker(showEmojiPicker === -1 ? null : -1)} style={{ background: 'none', border: 'none', cursor: 'pointer' }}><Smile size={20} color="white" /></button>
-            <button onClick={() => sendFile(selectedChat, 'file')} style={{ background: 'none', border: 'none', cursor: 'pointer' }}><Paperclip size={20} color="white" /></button>
-            <input 
-              type="text" 
-              value={newMessage} 
-              onChange={(e) => setNewMessage(e.target.value)} 
-              onKeyPress={(e) => e.key === 'Enter' && handleSendMessage()} 
-              placeholder="Type a message..." 
-              style={{ 
-                flex: 1, 
-                background: 'rgba(255,255,255,0.1)', 
-                border: 'none', 
-                borderRadius: '24px', 
-                padding: '12px 16px', 
-                color: 'white', 
-                outline: 'none' 
-              }} 
-            />
-            <button onClick={handleSendMessage} style={{ background: 'linear-gradient(135deg, #667eea, #764ba2)', border: 'none', borderRadius: '24px', padding: '8px 20px', cursor: 'pointer' }}><Send size={18} color="white" /></button>
-          </div>
+          <MessageInput onSendMessage={handleSendMessage} />
         </div>
       )}
     </div>
@@ -1109,12 +868,8 @@ const ForestLayout: React.FC = () => {
               <div><span style={{ color: 'white', fontWeight: 'bold' }}>{notif.user}</span> <span style={{ color: 'rgba(255,255,255,0.8)' }}>{notif.action}</span></div>
               <div style={{ color: 'rgba(255,255,255,0.5)', fontSize: '11px', marginTop: '2px' }}>{notif.time}</div>
             </div>
-            {notif.type === 'follow' && (
-              <button style={{ padding: '6px 16px', borderRadius: '20px', background: 'rgba(100,150,255,0.3)', border: 'none', color: 'white', cursor: 'pointer', fontSize: '12px' }}>Follow Back</button>
-            )}
-            {notif.type === 'like' && (
-              <Heart size={18} fill="#ff6b6b" color="#ff6b6b" />
-            )}
+            {notif.type === 'follow' && <button style={{ padding: '6px 16px', borderRadius: '20px', background: 'rgba(100,150,255,0.3)', border: 'none', color: 'white', cursor: 'pointer', fontSize: '12px' }}>Follow Back</button>}
+            {notif.type === 'like' && <Heart size={18} fill="#ff6b6b" color="#ff6b6b" />}
           </div>
         ))}
       </div>
@@ -1134,10 +889,7 @@ const ForestLayout: React.FC = () => {
             <input type="file" accept="image/*" onChange={handleProfilePictureUpload} style={{ display: 'none' }} />
           </label>
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
-          <h2 style={{ color: 'white', marginBottom: '4px' }}>{currentUser.name}</h2>
-          {currentUser.verified && <CheckCircle size={16} color="#7c9cff" />}
-        </div>
+        <h2 style={{ color: 'white', marginBottom: '4px' }}>{currentUser.name}</h2>
         <p style={{ color: 'rgba(255,255,255,0.7)', fontSize: '13px' }}>{currentUser.bio}</p>
         <div style={{ display: 'flex', justifyContent: 'center', gap: '32px', marginTop: '16px', padding: '12px', borderTop: '1px solid rgba(255,255,255,0.1)', borderBottom: '1px solid rgba(255,255,255,0.1)' }}>
           <div><span style={{ color: 'white', fontWeight: 'bold' }}>{currentUser.stories}</span><span style={{ color: 'rgba(255,255,255,0.6)', fontSize: '11px', display: 'block' }}>Stories</span></div>
@@ -1151,14 +903,14 @@ const ForestLayout: React.FC = () => {
         {posts.filter(p => p.userId === 1).slice(0, 2).map(post => (
           <div key={post.id} style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '10px', background: 'rgba(255,255,255,0.05)', borderRadius: '12px', marginBottom: '8px' }}>
             <div style={{ width: '50px', height: '50px', borderRadius: '8px', backgroundImage: `url(${post.image})`, backgroundSize: 'cover' }} />
-            <div style={{ flex: 1 }}><div style={{ color: 'white', fontWeight: 'bold', fontSize: '13px' }}>{post.caption.split('\n')[0].substring(0, 30)}...</div><div style={{ color: 'rgba(255,255,255,0.5)', fontSize: '11px' }}>{post.likes} likes • {post.comments.length} comments</div></div>
+            <div><div style={{ color: 'white', fontWeight: 'bold', fontSize: '13px' }}>{post.caption.split('\n')[0].substring(0, 30)}...</div><div style={{ color: 'rgba(255,255,255,0.5)', fontSize: '11px' }}>{post.likes} likes • {post.comments.length} comments</div></div>
           </div>
         ))}
       </div>
     </div>
   );
 
-  // ============ MOBILE NAVIGATION ============
+  // ============ NAVIGATION ============
   const MobileNav = () => (
     <div style={{ position: 'fixed', bottom: 0, left: 0, right: 0, ...transparentStyle, display: 'flex', justifyContent: 'space-around', padding: '10px 16px', margin: '0 12px 12px 12px', zIndex: 20 }}>
       <button onClick={() => { setActivePage('home'); setSelectedChat(''); }}><Home size={24} color={activePage === 'home' ? '#a0c0ff' : 'white'} /></button>
@@ -1169,7 +921,6 @@ const ForestLayout: React.FC = () => {
     </div>
   );
 
-  // ============ DESKTOP SIDEBAR ============
   const DesktopSidebar = () => (
     <div style={{ width: '260px', position: 'sticky', top: 12, height: 'calc(100vh - 24px)', ...transparentStyle, padding: '16px', overflowY: 'auto' }}>
       <h1 style={{ fontSize: '24px', fontWeight: 'bold', background: 'linear-gradient(135deg, #f0e6ff, #b8c8ff)', WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent', marginBottom: '24px' }}>Inkoria</h1>
@@ -1180,6 +931,7 @@ const ForestLayout: React.FC = () => {
         { icon: MessageCircle, label: 'Messages', page: 'messages', badge: '2' },
         { icon: Heart, label: 'Notifications', page: 'notifications', badge: notifications.filter(n => !n.read).length.toString() },
         { icon: User, label: 'Profile', page: 'profile' },
+        { icon: Save, label: 'Drafts', page: 'drafts', action: () => setShowDrafts(true) },
       ].map((item, i) => (
         <button key={i} onClick={() => { if (item.action) item.action(); else { setActivePage(item.page); setSelectedChat(''); } }} style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '10px', borderRadius: '12px', background: activePage === item.page ? 'rgba(100,150,255,0.2)' : 'transparent', border: 'none', color: activePage === item.page ? 'white' : 'rgba(255,255,255,0.7)', cursor: 'pointer', width: '100%', marginBottom: '4px' }}>
           <item.icon size={20} /><span>{item.label}</span>{item.badge && <span style={{ marginLeft: 'auto', background: '#ff6b6b', padding: '2px 6px', borderRadius: '12px', fontSize: '10px' }}>{item.badge}</span>}
@@ -1192,7 +944,6 @@ const ForestLayout: React.FC = () => {
     </div>
   );
 
-  // ============ DESKTOP MESSAGES PANEL ============
   const DesktopMessages = () => (
     <div style={{ width: '320px', position: 'sticky', top: 12, height: 'calc(100vh - 24px)', ...transparentStyle, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
       <div style={{ padding: '16px', borderBottom: '1px solid rgba(255,255,255,0.1)' }}>
@@ -1210,7 +961,7 @@ const ForestLayout: React.FC = () => {
               {conv.online && <div style={{ position: 'absolute', bottom: '2px', right: '2px', width: '10px', height: '10px', borderRadius: '50%', background: '#4ade80', border: '2px solid #000' }} />}
             </div>
             <div style={{ flex: 1 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between' }}><span style={{ color: 'white', fontWeight: conv.unread ? 'bold' : 'normal', fontSize: '13px' }}>{conv.name}</span><span style={{ color: 'rgba(255,255,255,0.5)', fontSize: '10px' }}>{conv.time}</span></div>
+              <div><span style={{ color: 'white', fontWeight: conv.unread ? 'bold' : 'normal', fontSize: '13px' }}>{conv.name}</span><span style={{ color: 'rgba(255,255,255,0.5)', fontSize: '10px', float: 'right' }}>{conv.time}</span></div>
               <span style={{ color: 'rgba(255,255,255,0.6)', fontSize: '11px' }}>{conv.message}</span>
             </div>
             {conv.unread && <div style={{ width: '8px', height: '8px', background: '#7c9cff', borderRadius: '50%' }} />}
@@ -1224,7 +975,13 @@ const ForestLayout: React.FC = () => {
               <div style={{ width: '36px', height: '36px', borderRadius: '50%', background: 'linear-gradient(135deg, #667eea, #764ba2)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white' }}>{selectedChat[0]}</div>
               <div><div style={{ color: 'white', fontWeight: 'bold', fontSize: '13px' }}>{selectedChat}</div><div style={{ color: '#4ade80', fontSize: '9px' }}>Online</div></div>
             </div>
-            <div style={{ display: 'flex', gap: '10px' }}><button onClick={() => sendFile(selectedChat, 'audio')}><Mic size={16} color="white" /></button><button onClick={() => sendFile(selectedChat, 'video')}><Video size={16} color="white" /></button><button onClick={() => sendFile(selectedChat, 'file')}><Paperclip size={16} color="white" /></button><button onClick={() => startCall('Audio')}><Phone size={16} color="white" /></button><button onClick={() => startCall('Video')}><VideoIcon size={16} color="white" /></button></div>
+            <div style={{ display: 'flex', gap: '8px' }}>
+              <button onClick={() => sendFile(selectedChat, 'audio')}><Mic size={14} color="white" /></button>
+              <button onClick={() => sendFile(selectedChat, 'video')}><Video size={14} color="white" /></button>
+              <button onClick={() => sendFile(selectedChat, 'file')}><Paperclip size={14} color="white" /></button>
+              <button onClick={() => startCall('Audio')}><Phone size={14} color="white" /></button>
+              <button onClick={() => startCall('Video')}><VideoIcon size={14} color="white" /></button>
+            </div>
           </div>
           <div style={{ maxHeight: '120px', overflowY: 'auto', marginBottom: '10px' }}>
             {(messages[selectedChat] || []).slice(-3).map((msg) => (
@@ -1233,32 +990,216 @@ const ForestLayout: React.FC = () => {
               </div>
             ))}
           </div>
-          <div style={{ display: 'flex', gap: '8px' }}>
-            <input 
-              type="text" 
-              value={newMessage} 
-              onChange={(e) => setNewMessage(e.target.value)} 
-              onKeyPress={(e) => e.key === 'Enter' && handleSendMessage()} 
-              placeholder="Type..." 
-              style={{ 
-                flex: 1, 
-                background: 'rgba(255,255,255,0.1)', 
-                border: 'none', 
-                borderRadius: '20px', 
-                padding: '8px 12px', 
-                color: 'white', 
-                fontSize: '12px', 
-                outline: 'none' 
-              }} 
-            />
-            <button onClick={handleSendMessage} style={{ background: 'linear-gradient(135deg, #667eea, #764ba2)', border: 'none', borderRadius: '20px', padding: '6px 12px', cursor: 'pointer' }}><Send size={14} color="white" /></button>
-          </div>
+          <MessageInput onSendMessage={handleSendMessage} />
         </div>
       )}
     </div>
   );
 
-  // ============ PAGE RENDERER ============
+  const SettingsModal = () => {
+    const [settingsTab, setSettingsTab] = useState('account');
+    const [themePreview, setThemePreview] = useState('glass');
+    const [privateAccount, setPrivateAccount] = useState(currentUser.isPrivate);
+    
+    const themesList = {
+      glass: { name: 'Glass', icon: '✨' },
+      dark: { name: 'Dark', icon: '🌙' },
+      forest: { name: 'Forest', icon: '🌲' },
+      midnight: { name: 'Midnight', icon: '🌌' },
+      sunset: { name: 'Sunset', icon: '🌅' },
+      ocean: { name: 'Ocean', icon: '🌊' },
+    };
+    
+    return (
+      <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(8px)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center' }} onClick={() => setShowSettings(false)}>
+        <div style={{ width: '90%', maxWidth: '800px', maxHeight: '85vh', overflow: 'hidden', background: 'rgba(0, 0, 0, 0.3)', backdropFilter: 'blur(20px)', borderRadius: '32px', border: '1px solid rgba(255,255,255,0.2)' }} onClick={(e) => e.stopPropagation()}>
+          
+          <div style={{ padding: '20px 24px', borderBottom: '1px solid rgba(255,255,255,0.1)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <h2 style={{ color: 'white', fontSize: '24px', margin: 0 }}>Settings</h2>
+            <button onClick={() => setShowSettings(false)} style={{ background: 'none', border: 'none', cursor: 'pointer' }}><X size={24} color="white" /></button>
+          </div>
+          
+          <div style={{ display: 'flex', height: 'calc(85vh - 70px)', overflow: 'hidden' }}>
+            <div style={{ width: '200px', borderRight: '1px solid rgba(255,255,255,0.1)', padding: '16px 8px', overflowY: 'auto' }}>
+              {[
+                { icon: User, label: 'Account', tab: 'account' },
+                { icon: Bell, label: 'Notifications', tab: 'notifications' },
+                { icon: Palette, label: 'Appearance', tab: 'appearance' },
+                { icon: Globe, label: 'Privacy', tab: 'privacy' },
+                { icon: Shield, label: 'Safety', tab: 'safety' },
+                { icon: Settings, label: 'Preferences', tab: 'preferences' },
+                { icon: HelpCircle, label: 'Help', tab: 'help' },
+                { icon: LogOut, label: 'Log Out', tab: 'logout' },
+              ].map(item => (
+                <button key={item.tab} onClick={() => setSettingsTab(item.tab)} style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '12px', borderRadius: '12px', width: '100%', background: settingsTab === item.tab ? 'rgba(100,150,255,0.2)' : 'transparent', border: 'none', color: settingsTab === item.tab ? 'white' : 'rgba(255,255,255,0.7)', cursor: 'pointer', marginBottom: '4px' }}>
+                  <item.icon size={18} /><span style={{ fontSize: '14px' }}>{item.label}</span>
+                </button>
+              ))}
+            </div>
+            
+            <div style={{ flex: 1, padding: '20px 24px', overflowY: 'auto' }}>
+              {settingsTab === 'account' && (
+                <div>
+                  <h3 style={{ color: 'white', marginBottom: '20px' }}>Account Information</h3>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '20px', marginBottom: '24px', padding: '16px', background: 'rgba(255,255,255,0.05)', borderRadius: '20px' }}>
+                    <div style={{ position: 'relative' }}>
+                      <div style={{ width: '80px', height: '80px', borderRadius: '50%', background: 'linear-gradient(135deg, #667eea, #764ba2)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '40px' }}>
+                        {currentUser.profileImage ? <img src={currentUser.profileImage} style={{ width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover' }} /> : currentUser.avatar}
+                      </div>
+                      <label style={{ position: 'absolute', bottom: 0, right: 0, background: '#7c9cff', borderRadius: '50%', padding: '8px', cursor: 'pointer' }}>
+                        <Camera size={16} color="white" />
+                        <input type="file" accept="image/*" onChange={handleProfilePictureUpload} style={{ display: 'none' }} />
+                      </label>
+                    </div>
+                    <div>
+                      <h4 style={{ color: 'white', marginBottom: '4px' }}>{currentUser.name}</h4>
+                      <p style={{ color: 'rgba(255,255,255,0.6)', fontSize: '13px' }}>{currentUser.email}</p>
+                      {currentUser.verified && <span style={{ color: '#7c9cff', fontSize: '11px' }}>✓ Verified Account</span>}
+                    </div>
+                  </div>
+                  <div><label>Name</label><input type="text" defaultValue={currentUser.name} style={{ width: '100%', padding: '12px', borderRadius: '12px', background: 'rgba(255,255,255,0.1)', border: '1px solid rgba(255,255,255,0.2)', color: 'white', outline: 'none', marginBottom: '16px' }} /></div>
+                  <div><label>Username</label><input type="text" defaultValue={currentUser.username} style={{ width: '100%', padding: '12px', borderRadius: '12px', background: 'rgba(255,255,255,0.1)', border: '1px solid rgba(255,255,255,0.2)', color: 'white', outline: 'none', marginBottom: '16px' }} /></div>
+                  <div><label>Bio</label><textarea rows={3} defaultValue={currentUser.bio} style={{ width: '100%', padding: '12px', borderRadius: '12px', background: 'rgba(255,255,255,0.1)', border: '1px solid rgba(255,255,255,0.2)', color: 'white', outline: 'none', resize: 'none', marginBottom: '16px' }} /></div>
+                  <button onClick={handleEditProfile} style={{ width: '100%', padding: '12px', borderRadius: '24px', background: 'linear-gradient(135deg, #667eea, #764ba2)', border: 'none', color: 'white', cursor: 'pointer' }}>Save Changes</button>
+                </div>
+              )}
+              
+              {settingsTab === 'appearance' && (
+                <div>
+                  <h3 style={{ color: 'white', marginBottom: '20px' }}>Appearance</h3>
+                  <div style={{ marginBottom: '20px' }}>
+                    <label>Theme Style</label>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '12px', marginTop: '8px' }}>
+                      {Object.entries(themesList).map(([key, theme]) => (
+                        <button key={key} onClick={() => setThemePreview(key)} style={{ padding: '12px', borderRadius: '16px', background: themePreview === key ? 'rgba(100,150,255,0.3)' : 'rgba(255,255,255,0.05)', border: themePreview === key ? '2px solid #7c9cff' : '1px solid rgba(255,255,255,0.1)', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                          <span style={{ fontSize: '20px' }}>{theme.icon}</span><span>{theme.name}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <div><label>Custom Background</label><label style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '16px', background: 'rgba(255,255,255,0.05)', borderRadius: '16px', cursor: 'pointer', justifyContent: 'center', marginTop: '8px' }}><Upload size={18} /><span>Upload Image</span><input type="file" accept="image/*" onChange={handleBackgroundUpload} style={{ display: 'none' }} /></label></div>
+                </div>
+              )}
+              
+              {settingsTab === 'privacy' && (
+                <div>
+                  <h3>Privacy Settings</h3>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '16px', background: 'rgba(255,255,255,0.05)', borderRadius: '16px', marginBottom: '12px' }}>
+                    <div><div>Private Account</div><div style={{ fontSize: '12px', color: 'rgba(255,255,255,0.5)' }}>Only people you approve can see your posts</div></div>
+                    <button onClick={() => setPrivateAccount(!privateAccount)} style={{ width: '44px', height: '24px', borderRadius: '24px', background: privateAccount ? '#7c9cff' : 'rgba(255,255,255,0.2)', border: 'none', cursor: 'pointer', position: 'relative' }}>
+                      <div style={{ width: '20px', height: '20px', borderRadius: '50%', background: 'white', position: 'absolute', top: '2px', left: privateAccount ? '22px' : '2px', transition: 'left 0.2s' }} />
+                    </button>
+                  </div>
+                  <button onClick={() => alert('Password change form')} style={{ width: '100%', padding: '12px', borderRadius: '12px', background: 'rgba(255,255,255,0.1)', border: 'none', color: 'white', cursor: 'pointer', marginBottom: '12px' }}>Change Password</button>
+                  <button onClick={() => alert('Clear search history')} style={{ width: '100%', padding: '12px', borderRadius: '12px', background: 'rgba(255,255,255,0.1)', border: 'none', color: '#ff6b6b', cursor: 'pointer' }}>Clear Search History</button>
+                </div>
+              )}
+              
+              {settingsTab === 'safety' && (
+                <div>
+                  <h3>Safety Controls</h3>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '16px', background: 'rgba(255,255,255,0.05)', borderRadius: '16px', marginBottom: '12px' }}>
+                    <div><div>Hide Offensive Comments</div><div style={{ fontSize: '12px', color: 'rgba(255,255,255,0.5)' }}>Automatically hide harmful comments</div></div>
+                    <button onClick={() => updateSafetySetting('Hide Offensive Comments', true)} style={{ width: '44px', height: '24px', borderRadius: '24px', background: '#7c9cff', border: 'none', cursor: 'pointer' }}><div style={{ width: '20px', height: '20px', borderRadius: '50%', background: 'white', margin: '2px 22px' }} /></button>
+                  </div>
+                  <button onClick={() => setShowSafetyModal(true)} style={{ width: '100%', padding: '12px', borderRadius: '24px', background: 'rgba(255,255,255,0.1)', border: 'none', color: 'white', cursor: 'pointer', marginTop: '12px' }}><Shield size={18} style={{ marginRight: '8px' }} /> Advanced Safety Settings</button>
+                </div>
+              )}
+              
+              {settingsTab === 'help' && (
+                <div>
+                  <h3>Help & Support</h3>
+                  <div style={{ padding: '16px', background: 'rgba(255,255,255,0.05)', borderRadius: '16px', marginBottom: '12px', cursor: 'pointer' }} onClick={() => alert('Help Center - Coming Soon!')}><HelpCircle size={18} /> Help Center</div>
+                  <div style={{ padding: '16px', background: 'rgba(255,255,255,0.05)', borderRadius: '16px', marginBottom: '12px', cursor: 'pointer' }} onClick={() => alert('Contact Support - support@inkoria.com')}><MessageCircle size={18} /> Contact Support</div>
+                  <div style={{ padding: '16px', background: 'rgba(255,255,255,0.05)', borderRadius: '16px' }}><Settings size={18} /> About Inkoria<div style={{ fontSize: '12px', color: 'rgba(255,255,255,0.5)', marginTop: '8px' }}>Version 2.0.0</div></div>
+                </div>
+              )}
+              
+              {settingsTab === 'logout' && (
+                <div style={{ textAlign: 'center', padding: '40px 20px' }}>
+                  <LogOut size={48} color="white" style={{ marginBottom: '20px' }} />
+                  <h3>Log Out?</h3>
+                  <p style={{ marginBottom: '24px', color: 'rgba(255,255,255,0.6)' }}>Are you sure you want to log out of your account?</p>
+                  <div style={{ display: 'flex', gap: '12px' }}>
+                    <button onClick={() => setShowSettings(false)} style={{ flex: 1, padding: '12px', borderRadius: '24px', background: 'rgba(255,255,255,0.1)', border: 'none', color: 'white', cursor: 'pointer' }}>Cancel</button>
+                    <button onClick={() => alert('Logged out!')} style={{ flex: 1, padding: '12px', borderRadius: '24px', background: '#ff6b6b', border: 'none', color: 'white', cursor: 'pointer' }}>Log Out</button>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  };
+
+  const CreatePostModal = () => (
+    <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,0.8)', backdropFilter: 'blur(8px)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center' }} onClick={() => setShowCreatePost(false)}>
+      <div style={{ width: '90%', maxWidth: '500px', ...transparentStyle, padding: '24px' }} onClick={(e) => e.stopPropagation()}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
+          <h2 style={{ color: 'white', margin: 0 }}>Create New Post</h2>
+          <button onClick={() => setShowCreatePost(false)} style={{ background: 'none', border: 'none', cursor: 'pointer' }}><X size={24} color="white" /></button>
+        </div>
+        
+        <div style={{ display: 'flex', gap: '12px', marginBottom: '16px' }}>
+          <button onClick={() => setNewPostType('image')} style={{ flex: 1, padding: '8px', borderRadius: '12px', background: newPostType === 'image' ? 'rgba(100,150,255,0.3)' : 'rgba(255,255,255,0.05)', border: 'none', color: 'white', cursor: 'pointer' }}><Image size={18} /> Photo</button>
+          <button onClick={() => setNewPostType('video')} style={{ flex: 1, padding: '8px', borderRadius: '12px', background: newPostType === 'video' ? 'rgba(100,150,255,0.3)' : 'rgba(255,255,255,0.05)', border: 'none', color: 'white', cursor: 'pointer' }}><VideoIcon size={18} /> Video</button>
+        </div>
+        
+        {!newPostImage && !newPostVideo ? (
+          <label style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '16px', padding: '40px', background: 'rgba(255,255,255,0.05)', borderRadius: '16px', cursor: 'pointer', marginBottom: '16px' }}>
+            {newPostType === 'image' ? <Camera size={48} color="white" /> : <VideoIcon size={48} color="white" />}
+            <span>Tap to add {newPostType}</span>
+            <input type="file" accept={newPostType === 'image' ? "image/*" : "video/*"} onChange={newPostType === 'image' ? handlePostImageUpload : handlePostVideoUpload} style={{ display: 'none' }} />
+          </label>
+        ) : (
+          <div style={{ marginBottom: '16px' }}>
+            {newPostImage && <img src={newPostImage} style={{ width: '100%', borderRadius: '16px', maxHeight: '300px', objectFit: 'cover' }} />}
+            {newPostVideo && <video src={newPostVideo} controls style={{ width: '100%', borderRadius: '16px', maxHeight: '300px' }} />}
+            <button onClick={() => { setNewPostImage(null); setNewPostVideo(null); }} style={{ marginTop: '8px', background: 'rgba(255,255,255,0.1)', border: 'none', padding: '8px', borderRadius: '8px', color: 'white', cursor: 'pointer' }}>Change</button>
+          </div>
+        )}
+        
+        <textarea placeholder="Write a caption..." value={newPostCaption} onChange={(e) => setNewPostCaption(e.target.value)} rows={3} style={{ width: '100%', padding: '12px', borderRadius: '12px', background: 'rgba(255,255,255,0.1)', border: '1px solid rgba(255,255,255,0.2)', color: 'white', outline: 'none', marginBottom: '16px', resize: 'none' }} />
+        
+        <button onClick={handleCreatePost} disabled={!newPostImage && !newPostVideo} style={{ width: '100%', padding: '12px', borderRadius: '24px', background: (newPostImage || newPostVideo) ? 'linear-gradient(135deg, #667eea, #764ba2)' : 'rgba(255,255,255,0.1)', border: 'none', color: 'white', cursor: (newPostImage || newPostVideo) ? 'pointer' : 'not-allowed', fontWeight: 'bold' }}>Share Post</button>
+      </div>
+    </div>
+  );
+
+  const GifPicker = ({ postId, onSelect }: { postId: number, onSelect: (gif: string) => void }) => (
+    <div style={{ position: 'absolute', bottom: '50px', left: 0, right: 0, background: 'rgba(0,0,0,0.9)', borderRadius: '16px', padding: '12px', zIndex: 100 }}>
+      <div style={{ display: 'flex', gap: '8px', overflowX: 'auto' }}>
+        {popularGifs.map((gif, i) => (
+          <img key={i} src={gif} onClick={() => onSelect(gif)} style={{ width: '80px', height: '80px', objectFit: 'cover', borderRadius: '8px', cursor: 'pointer' }} />
+        ))}
+      </div>
+    </div>
+  );
+
+  const StoryViewer = () => {
+    if (!showStoryViewer) return null;
+    return (
+      <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,0.9)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center' }} onClick={() => setShowStoryViewer(null)}>
+        <div style={{ textAlign: 'center' }} onClick={(e) => e.stopPropagation()}>
+          <div style={{ width: '80vw', maxWidth: '400px', aspectRatio: '9/16', background: 'linear-gradient(135deg, #667eea, #764ba2)', borderRadius: '20px', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '16px', position: 'relative' }}>
+            {showStoryViewer.image ? <img src={showStoryViewer.image} style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '20px' }} /> : <span style={{ fontSize: '64px' }}>{showStoryViewer.avatar}</span>}
+            <div style={{ position: 'absolute', bottom: '16px', right: '16px', display: 'flex', gap: '12px' }}>
+              <button onClick={() => likeStory(showStoryViewer.id)} style={{ background: 'rgba(0,0,0,0.5)', borderRadius: '50%', padding: '8px', border: 'none', cursor: 'pointer' }}><Heart size={20} color="white" /></button>
+              <button onClick={() => viewStoryViewers(showStoryViewer)} style={{ background: 'rgba(0,0,0,0.5)', borderRadius: '50%', padding: '8px', border: 'none', cursor: 'pointer' }}><Eye size={20} color="white" /></button>
+            </div>
+          </div>
+          <p>{showStoryViewer.username}</p>
+          <p style={{ fontSize: '12px', color: 'rgba(255,255,255,0.6)' }}>{showStoryViewer.time || 'Just now'}</p>
+          <div style={{ display: 'flex', gap: '16px', justifyContent: 'center', marginTop: '12px' }}>
+            <button onClick={() => likeStory(showStoryViewer.id)} style={{ background: 'none', border: 'none', color: 'white', cursor: 'pointer' }}>❤️ {showStoryViewer.likes?.length || 0}</button>
+            <button onClick={() => viewStoryViewers(showStoryViewer)} style={{ background: 'none', border: 'none', color: 'white', cursor: 'pointer' }}>👁️ {showStoryViewer.viewers?.length || 0}</button>
+          </div>
+        </div>
+      </div>
+    );
+  };
+
   const renderPage = () => {
     switch(activePage) {
       case 'home': return <HomePage />;
@@ -1273,7 +1214,6 @@ const ForestLayout: React.FC = () => {
   // ============ MAIN RETURN ============
   return (
     <div style={{ minHeight: '100vh', position: 'relative' }}>
-      {/* Background Image */}
       <div style={{ position: 'fixed', top: 0, left: 0, width: '100%', height: '100%', backgroundImage: `url(${backgroundImage})`, backgroundSize: 'cover', backgroundPosition: 'center', backgroundAttachment: 'fixed', zIndex: 0 }} />
       <div style={{ position: 'fixed', top: 0, left: 0, width: '100%', height: '100%', background: 'rgba(0, 0, 0, 0.25)', zIndex: 1 }} />
       
@@ -1282,6 +1222,9 @@ const ForestLayout: React.FC = () => {
       {showStoryViewer && <StoryViewer />}
       {showStoryViewers && <StoryViewersModal />}
       {showSafetyModal && <SafetyModal />}
+      {showGroupChat && <GroupChat groupId={showGroupChat} onClose={() => setShowGroupChat(null)} />}
+      {editingPost && <EditPostModal />}
+      {showDrafts && <Drafts onClose={() => setShowDrafts(false)} />}
       
       <div style={{ position: 'relative', zIndex: 10 }}>
         {isMobile ? (
