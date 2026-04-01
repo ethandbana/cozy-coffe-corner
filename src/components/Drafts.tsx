@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Trash2, Edit2, Clock, Plus, X, BookOpen, Save } from 'lucide-react';
+import { X, Trash2, Edit2, Plus, Save, BookOpen } from 'lucide-react';
 
 interface Draft {
   id: number;
@@ -9,14 +9,16 @@ interface Draft {
   updatedAt: string;
 }
 
-export const Drafts: React.FC<{ onClose: () => void }> = ({ onClose }) => {
+interface DraftsProps {
+  onClose: () => void;
+}
+
+export const Drafts: React.FC<DraftsProps> = ({ onClose }) => {
   const [drafts, setDrafts] = useState<Draft[]>([]);
   const [selectedDraft, setSelectedDraft] = useState<Draft | null>(null);
   const [editingTitle, setEditingTitle] = useState('');
   const [editingContent, setEditingContent] = useState('');
-  const [isCreating, setIsCreating] = useState(false);
 
-  // Load drafts from localStorage on mount
   useEffect(() => {
     const savedDrafts = localStorage.getItem('inkoria_drafts');
     if (savedDrafts) {
@@ -24,7 +26,6 @@ export const Drafts: React.FC<{ onClose: () => void }> = ({ onClose }) => {
     }
   }, []);
 
-  // Save drafts to localStorage whenever they change
   useEffect(() => {
     localStorage.setItem('inkoria_drafts', JSON.stringify(drafts));
   }, [drafts]);
@@ -41,7 +42,6 @@ export const Drafts: React.FC<{ onClose: () => void }> = ({ onClose }) => {
     setSelectedDraft(newDraft);
     setEditingTitle(newDraft.title);
     setEditingContent(newDraft.content);
-    setIsCreating(false);
   };
 
   const saveDraft = () => {
@@ -58,8 +58,7 @@ export const Drafts: React.FC<{ onClose: () => void }> = ({ onClose }) => {
       );
       setDrafts(updatedDrafts);
       setSelectedDraft(null);
-      setEditingTitle('');
-      setEditingContent('');
+      alert('Draft saved!');
     }
   };
 
@@ -176,8 +175,7 @@ export const Drafts: React.FC<{ onClose: () => void }> = ({ onClose }) => {
                     marginBottom: '8px',
                     cursor: 'pointer',
                     background: selectedDraft?.id === draft.id ? 'rgba(100,150,255,0.2)' : 'rgba(255,255,255,0.05)',
-                    border: selectedDraft?.id === draft.id ? '1px solid rgba(100,150,255,0.3)' : 'none',
-                    transition: 'all 0.2s'
+                    border: selectedDraft?.id === draft.id ? '1px solid rgba(100,150,255,0.3)' : 'none'
                   }}
                 >
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
@@ -194,9 +192,8 @@ export const Drafts: React.FC<{ onClose: () => void }> = ({ onClose }) => {
                       <Trash2 size={14} color="#ff6b6b" />
                     </button>
                   </div>
-                  <div style={{ color: 'rgba(255,255,255,0.5)', fontSize: '11px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <Clock size={10} />
-                    <span>Updated {formatDate(draft.updatedAt)}</span>
+                  <div style={{ color: 'rgba(255,255,255,0.5)', fontSize: '11px' }}>
+                    Updated {formatDate(draft.updatedAt)}
                   </div>
                   <div style={{ color: 'rgba(255,255,255,0.6)', fontSize: '12px', marginTop: '8px' }}>
                     {draft.content.substring(0, 60)}...
@@ -217,7 +214,7 @@ export const Drafts: React.FC<{ onClose: () => void }> = ({ onClose }) => {
             justifyContent: 'space-between'
           }}>
             <h3 style={{ color: 'white', margin: 0 }}>
-              {selectedDraft ? 'Edit Draft' : (isCreating ? 'New Draft' : 'Select a draft')}
+              {selectedDraft ? 'Edit Draft' : 'Select a draft'}
             </h3>
             <button onClick={onClose} style={{ background: 'none', border: 'none', cursor: 'pointer' }}>
               <X size={20} color="white" />
@@ -259,8 +256,7 @@ export const Drafts: React.FC<{ onClose: () => void }> = ({ onClose }) => {
                   fontSize: '14px',
                   lineHeight: '1.6',
                   outline: 'none',
-                  resize: 'none',
-                  fontFamily: 'inherit'
+                  resize: 'none'
                 }}
               />
               <div style={{ display: 'flex', gap: '12px', marginTop: '16px' }}>
@@ -281,7 +277,6 @@ export const Drafts: React.FC<{ onClose: () => void }> = ({ onClose }) => {
                 </button>
                 <button
                   onClick={() => {
-                    // Publish story
                     alert('Story published!');
                     deleteDraft(selectedDraft.id);
                     setSelectedDraft(null);
