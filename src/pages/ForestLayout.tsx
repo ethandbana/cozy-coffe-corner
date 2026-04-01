@@ -527,13 +527,16 @@ const ForestLayout: React.FC = () => {
     }
   };
 
-  const followUser = (userId: number) => {
-    setFollowedUsers([...followedUsers, userId]);
-    // Note: This would need to be updated to work with the notifications hook
+  const followUser = async (userId: any) => {
+    if (!currentUser) return;
+    await supabase.from('follows').insert({ follower_id: currentUser.id, following_id: userId });
+    setFollowedUsers((prev: any) => [...prev, userId]);
   };
 
-  const unfollowUser = (userId: number) => {
-    setFollowedUsers(followedUsers.filter(id => id !== userId));
+  const unfollowUser = async (userId: any) => {
+    if (!currentUser) return;
+    await supabase.from('follows').delete().eq('follower_id', currentUser.id).eq('following_id', userId);
+    setFollowedUsers((prev: any[]) => prev.filter((id: any) => id !== userId));
   };
 
   const createNotification = async (userId: string, title: string, content: string, type: string, entityId?: string) => {
