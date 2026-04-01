@@ -82,8 +82,18 @@ const ForestLayout: React.FC = () => {
   ]);
 
   // ============ STORIES STATE ============
-  const [stories, setStories] = useState([
-    { id: 1, username: 'Your Story', avatar: '🌙', isAdd: true, viewed: false, image: null, viewers: [] as string[], likes: [] as string[] },
+  const [stories, setStories] = useState<Array<{
+    id: number;
+    username: string;
+    avatar: string;
+    isAdd?: boolean;
+    viewed: boolean;
+    image: string | null;
+    time?: string;
+    viewers: string[];
+    likes: string[];
+  }>>([
+    { id: 1, username: 'Your Story', avatar: '🌙', isAdd: true, viewed: false, image: null, viewers: [], likes: [] },
     { id: 2, username: 'jav.e', avatar: 'J', image: null, viewed: false, time: '2h ago', viewers: ['sarah.w', 'mike_95'], likes: ['sarah.w'] },
     { id: 3, username: 'sarah.w', avatar: 'S', image: null, viewed: false, time: '3h ago', viewers: ['jav.e'], likes: [] },
     { id: 4, username: 'mike_95', avatar: 'M', image: null, viewed: true, time: '1d ago', viewers: [], likes: [] },
