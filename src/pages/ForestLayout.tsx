@@ -167,7 +167,7 @@ const ForestLayout: React.FC = () => {
         
         setCurrentUser({
           id: user.id,
-          name: profile?.full_name || user.email?.split('@')[0] || 'User',
+          name: profile?.display_name || user.email?.split('@')[0] || 'User',
           username: profile?.username || `@${user.email?.split('@')[0]}`,
           avatar: profile?.avatar_url || user.email?.[0]?.toUpperCase() || '👤',
           profileImage: profile?.avatar_url || null,

@@ -1,22 +1,39 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 
-// Create the context
-const ActivityContext = createContext();
+interface ActivityType {
+  id: number;
+  user_name: string;
+  action: string;
+  location?: string;
+  timestamp: string;
+}
 
-export const ActivityProvider = ({ children, currentUser }) => {
-  const [liveActivities, setLiveActivities] = useState([]);
+interface ActivityContextType {
+  liveActivities: ActivityType[];
+  friendActivityCount: number;
+  ephemeralContent: any[];
+  updateMyActivity: (activity: any) => Promise<void>;
+}
+
+const ActivityContext = createContext<ActivityContextType>({
+  liveActivities: [],
+  friendActivityCount: 0,
+  ephemeralContent: [],
+  updateMyActivity: async () => {},
+});
+
+export const ActivityProvider = ({ children, currentUser }: { children: ReactNode; currentUser: any }) => {
+  const [liveActivities, setLiveActivities] = useState<ActivityType[]>([]);
   const [friendActivityCount, setFriendActivityCount] = useState(0);
-  const [ephemeralContent, setEphemeralContent] = useState([]);
+  const [ephemeralContent, setEphemeralContent] = useState<any[]>([]);
 
-  // Mock activities for now (no Supabase needed yet)
-  const mockActivities = [
+  const mockActivities: ActivityType[] = [
     { id: 1, user_name: "Sarah", action: "browsing", location: "trending posts", timestamp: new Date().toISOString() },
     { id: 2, user_name: "Mike", action: "in village", location: "Gaming Village", timestamp: new Date().toISOString() },
     { id: 3, user_name: "Emma", action: "posting", location: "Art Village", timestamp: new Date().toISOString() },
     { id: 4, user_name: "Alex", action: "chatting", location: "DMs", timestamp: new Date().toISOString() },
   ];
 
-  // Load mock activities on startup
   useEffect(() => {
     if (currentUser) {
       setLiveActivities(mockActivities);
@@ -24,10 +41,8 @@ export const ActivityProvider = ({ children, currentUser }) => {
     }
   }, [currentUser]);
 
-  // Function to update user activity (will be used later)
-  const updateMyActivity = async (activity) => {
+  const updateMyActivity = async (activity: any) => {
     console.log("Activity updated:", activity);
-    // We'll add Supabase here later
   };
 
   return (
