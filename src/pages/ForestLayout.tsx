@@ -147,6 +147,181 @@ const ForestLayout: React.FC = () => {
     getUser();
   }, []);
 
+  // ============ LOAD REAL POSTS ============
+  useEffect(() => {
+    if (!currentUser?.id) return;
+    const loadPosts = async () => {
+      setLoading(true);
+      // Fetch published books as posts
+      const { data: books } = await supabase
+        .from('books')
+        .select('*')
+        .eq('is_published', true)
+        .order('created_at', { ascending: false })
+        .limit(50);
+
+      if (books && books.length > 0) {
+        // Get author profiles
+        const authorIds = [...new Set(books.map(b => b.author_id))];
+        const { data: profiles } = await supabase
+          .from('profiles')
+          .select('id, username, display_name, avatar_url')
+          .in('id', authorIds);
+
+        const profileMap = new Map(profiles?.map(p => [p.id, p]) || []);
+
+        // Get likes for current user
+        const { data: userLikes } = await supabase
+          .from('likes')
+          .select('book_id')
+          .eq('user_id', currentUser.id);
+        const likedBookIds = new Set(userLikes?.map(l => l.book_id) || []);
+
+        // Get bookmarks for current user
+        const { data: userBookmarks } = await supabase
+          .from('bookmarks')
+          .select('book_id')
+          .eq('user_id', currentUser.id);
+        const savedBookIds = new Set(userBookmarks?.map(b => b.book_id) || []);
+
+        // Get like counts
+        const { data: likeCounts } = await supabase
+          .from('likes')
+          .select('book_id');
+        const likeCountMap = new Map<string, number>();
+        likeCounts?.forEach(l => {
+          likeCountMap.set(l.book_id, (likeCountMap.get(l.book_id) || 0) + 1);
+        });
+
+        // Get comments
+        const bookIds = books.map(b => b.id);
+        const { data: allComments } = await supabase
+          .from('comments')
+          .select('*')
+          .in('book_id', bookIds)
+          .order('created_at', { ascending: true });
+
+        const commentsByBook = new Map<string, any[]>();
+        if (allComments) {
+          const commentUserIds = [...new Set(allComments.map(c => c.user_id))];
+          const { data: commentProfiles } = await supabase
+            .from('profiles')
+            .select('id, username, display_name')
+            .in('id', commentUserIds);
+          const commentProfileMap = new Map(commentProfiles?.map(p => [p.id, p]) || []);
+
+          allComments.forEach(c => {
+            const cp = commentProfileMap.get(c.user_id);
+            const arr = commentsByBook.get(c.book_id) || [];
+            arr.push({
+              id: c.id,
+              username: cp?.username || cp?.display_name || 'user',
+              text: c.content,
+              time: getTimeAgo(c.created_at),
+              likes: 0,
+              gif: null,
+              video: null
+            });
+            commentsByBook.set(c.book_id, arr);
+          });
+        }
+
+        const mappedPosts = books.map(book => {
+          const author = profileMap.get(book.author_id);
+          return {
+            id: book.id,
+            userId: book.author_id,
+            username: author?.username || author?.display_name || 'unknown',
+            userAvatar: author?.avatar_url?.[0]?.toUpperCase() || '👤',
+            userImage: author?.avatar_url || null,
+            location: book.genre || '',
+            timeAgo: getTimeAgo(book.created_at),
+            image: book.cover_image_url || '',
+            video: null,
+            caption: book.description || book.title,
+            hashtags: (book.tags || []).map((t: string) => `#${t}`).join(' '),
+            likes: likeCountMap.get(book.id) || 0,
+            comments: commentsByBook.get(book.id) || [],
+            liked: likedBookIds.has(book.id),
+            saved: savedBookIds.has(book.id)
+          };
+        });
+        setPosts(mappedPosts);
+      } else {
+        setPosts([]);
+      }
+      setLoading(false);
+    };
+    loadPosts();
+  }, [currentUser?.id]);
+
+  // ============ LOAD REAL STORIES ============
+  useEffect(() => {
+    if (!currentUser?.id) return;
+    const loadStories = async () => {
+      const { data: statuses } = await supabase
+        .from('statuses')
+        .select('*')
+        .order('created_at', { ascending: false });
+
+      if (statuses && statuses.length > 0) {
+        const userIds = [...new Set(statuses.map(s => s.user_id))];
+        const { data: profiles } = await supabase
+          .from('profiles')
+          .select('id, username, display_name, avatar_url')
+          .in('id', userIds);
+        const profileMap = new Map(profiles?.map(p => [p.id, p]) || []);
+
+        const realStories = statuses.map((s, i) => {
+          const p = profileMap.get(s.user_id);
+          return {
+            id: i + 2,
+            username: p?.username || p?.display_name || 'user',
+            avatar: p?.avatar_url?.[0]?.toUpperCase() || '👤',
+            isAdd: false,
+            viewed: false,
+            image: s.media_url,
+            time: getTimeAgo(s.created_at),
+            viewers: [] as string[],
+            likes: [] as string[]
+          };
+        });
+        setStories([
+          { id: 1, username: 'Your Story', avatar: currentUser.avatar || '🌙', isAdd: true, viewed: false, image: null, viewers: [], likes: [] },
+          ...realStories
+        ]);
+      }
+    };
+    loadStories();
+  }, [currentUser?.id]);
+
+  // ============ LOAD REAL FOLLOWS ============
+  useEffect(() => {
+    if (!currentUser?.id) return;
+    const loadFollows = async () => {
+      const { data } = await supabase
+        .from('follows')
+        .select('following_id')
+        .eq('follower_id', currentUser.id);
+      if (data) {
+        setFollowedUsers(data.map(f => f.following_id) as any);
+      }
+
+      // Update follower/following counts
+      const { count: followersCount } = await supabase
+        .from('follows')
+        .select('*', { count: 'exact', head: true })
+        .eq('following_id', currentUser.id);
+      const { count: followingCount } = await supabase
+        .from('follows')
+        .select('*', { count: 'exact', head: true })
+        .eq('follower_id', currentUser.id);
+      
+      setCurrentUser((prev: any) => prev ? { ...prev, followers: followersCount || 0, following: followingCount || 0 } : prev);
+    };
+    loadFollows();
+  }, [currentUser?.id]);
+
   // ============ RESIZE HANDLER ============
   useEffect(() => {
     const handleResize = () => setIsMobile(window.innerWidth <= 768);
