@@ -558,67 +558,70 @@ const ForestLayout: React.FC = () => {
     soundManager.playBuiltIn('gentle');
   };
 
-  const handleLike = async (postId: number) => {
+  const handleLike = async (postId: any) => {
     if (!currentUser) return;
-    setPosts(posts.map(post => {
-      if (post.id === postId) {
-        const newLiked = !post.liked;
-        if (newLiked && post.userId !== currentUser.id) {
-          createNotification(
-            post.userId.toString(),
-            'New Like',
-            `${currentUser.name} liked your post: "${post.caption.substring(0, 50)}..."`,
-            'like',
-            postId.toString()
-          );
-          playNotificationSound();
-        }
-        return { ...post, liked: newLiked, likes: post.liked ? post.likes - 1 : post.likes + 1 };
-      }
-      return post;
-    }));
-  };
+    const post = posts.find(p => p.id === postId);
+    if (!post) return;
+    const newLiked = !post.liked;
 
-  const handleSave = (postId: number) => {
-    setPosts(posts.map(post => 
-      post.id === postId ? { ...post, saved: !post.saved } : post
-    ));
-    alert(posts.find(p => p.id === postId)?.saved ? 'Removed from saved' : 'Saved to collection');
-  };
+    // Optimistic update
+    setPosts(posts.map(p => p.id === postId ? { ...p, liked: newLiked, likes: newLiked ? p.likes + 1 : p.likes - 1 } : p));
 
-  const handleAddComment = async (postId: number, text: string) => {
-    if (text.trim() && currentUser) {
-      const post = posts.find(p => p.id === postId);
-      if (post && post.userId !== currentUser.id) {
-        createNotification(
-          post.userId.toString(),
-          'New Comment',
-          `${currentUser.name} commented: "${text.substring(0, 50)}..."`,
-          'comment',
-          postId.toString()
-        );
+    if (newLiked) {
+      await supabase.from('likes').insert({ user_id: currentUser.id, book_id: postId });
+      if (post.userId !== currentUser.id) {
+        createNotification(post.userId, 'New Like', `${currentUser.name} liked your post`, 'like', postId);
         playNotificationSound();
       }
-      
-      setPosts(posts.map(post => {
-        if (post.id === postId) {
-          return {
-            ...post,
-            comments: [...post.comments, {
-              id: post.comments.length + 1,
-              username: currentUser.name,
-              text: text,
-              time: 'Just now',
-              likes: 0,
-              gif: null,
-              video: null
-            }]
-          };
-        }
-        return post;
-      }));
-      setCommentText({ ...commentText, [postId]: '' });
+    } else {
+      await supabase.from('likes').delete().eq('user_id', currentUser.id).eq('book_id', postId);
     }
+  };
+
+  const handleSave = async (postId: any) => {
+    if (!currentUser) return;
+    const post = posts.find(p => p.id === postId);
+    if (!post) return;
+    const newSaved = !post.saved;
+
+    setPosts(posts.map(p => p.id === postId ? { ...p, saved: newSaved } : p));
+
+    if (newSaved) {
+      await supabase.from('bookmarks').insert({ user_id: currentUser.id, book_id: postId });
+    } else {
+      await supabase.from('bookmarks').delete().eq('user_id', currentUser.id).eq('book_id', postId);
+    }
+  };
+
+  const handleAddComment = async (postId: any, text: string) => {
+    if (!text.trim() || !currentUser) return;
+
+    await supabase.from('comments').insert({ user_id: currentUser.id, book_id: postId, content: text });
+
+    const post = posts.find(p => p.id === postId);
+    if (post && post.userId !== currentUser.id) {
+      createNotification(post.userId, 'New Comment', `${currentUser.name} commented: "${text.substring(0, 50)}..."`, 'comment', postId);
+      playNotificationSound();
+    }
+
+    setPosts(posts.map(p => {
+      if (p.id === postId) {
+        return {
+          ...p,
+          comments: [...p.comments, {
+            id: Date.now(),
+            username: currentUser.name,
+            text,
+            time: 'Just now',
+            likes: 0,
+            gif: null,
+            video: null
+          }]
+        };
+      }
+      return p;
+    }));
+    setCommentText({ ...commentText, [postId]: '' });
   };
 
   const handleSendMessage = (text: string) => {
