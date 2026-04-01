@@ -202,7 +202,7 @@ const ForestLayout: React.FC = () => {
       )
       .subscribe();
 
-    return () => subscription.unsubscribe();
+    return () => { subscription.unsubscribe(); };
   }, [currentUser?.id]);
 
   // Users list
