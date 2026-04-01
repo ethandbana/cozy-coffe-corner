@@ -33,47 +33,7 @@ const ForestLayout: React.FC = () => {
   const [loadingUser, setLoadingUser] = useState(true);
 
   // ============ POSTS STATE ============
-  const [posts, setPosts] = useState([
-    {
-      id: 1,
-      userId: 2,
-      username: 'jav.e',
-      userAvatar: 'J',
-      userImage: null,
-      location: 'San Francisco, CA',
-      timeAgo: '3 hours ago',
-      image: 'https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=600&auto=format',
-      video: null,
-      caption: 'Sunset hike at Battery Hill\nViews like this never get old!',
-      hashtags: '#SanFrancisco #Hiking #GoldenHour',
-      likes: 24500,
-      comments: [
-        { id: 1, username: 'sarah.w', text: 'Stunning shot! 🌅', time: '2h ago', likes: 12, gif: null, video: null },
-        { id: 2, username: 'mike_95', text: 'Beautiful view!', time: '1h ago', likes: 3, gif: null, video: null }
-      ],
-      liked: false,
-      saved: false
-    },
-    {
-      id: 2,
-      userId: 3,
-      username: 'travelwithlena',
-      userAvatar: 'L',
-      userImage: null,
-      location: 'Redwood Forest',
-      timeAgo: '5 hours ago',
-      image: 'https://images.unsplash.com/photo-1448375240586-882707db888b?w=600&auto=format',
-      video: null,
-      caption: 'Walking through ancient trees 🌲✨',
-      hashtags: '#Redwoods #Nature #Magic',
-      likes: 12800,
-      comments: [
-        { id: 1, username: 'jav.e', text: 'So magical! ✨', time: '3h ago', likes: 5, gif: null, video: null }
-      ],
-      liked: false,
-      saved: false
-    }
-  ]);
+  const [posts, setPosts] = useState<any[]>([]);
 
   // ============ GROUP CHAT STATE ============
   const [showGroupChat, setShowGroupChat] = useState<number | null>(null);
