@@ -361,11 +361,11 @@ const ForestLayout: React.FC = () => {
       .from('notifications')
       .insert([{
         user_id: userId,
-        actor_id: user?.id,
+        from_user_id: user?.id,
         title,
-        content,
+        body: content,
         type,
-        entity_id: entityId,
+        link: entityId || null,
         is_read: false
       }]);
   };
