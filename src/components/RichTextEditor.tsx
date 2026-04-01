@@ -72,7 +72,7 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({ initialValue = '
           lineHeight: '1.6',
           fontSize: '14px'
         }}
-        placeholder="Start writing your story..."
+        data-placeholder="Start writing your story..."
       />
       
       {/* Buttons */}

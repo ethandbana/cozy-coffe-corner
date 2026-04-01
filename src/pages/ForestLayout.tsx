@@ -26,6 +26,16 @@ import {
   Play, Pause, File, FileText, FileImage, FileVideo,
   Save, Award, Flame
 } from 'lucide-react';
+const getTimeAgo = (dateStr: string) => {
+  const diff = Date.now() - new Date(dateStr).getTime();
+  const mins = Math.floor(diff / 60000);
+  if (mins < 1) return 'Just now';
+  if (mins < 60) return `${mins}m ago`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs}h ago`;
+  const days = Math.floor(hrs / 24);
+  return `${days}d ago`;
+};
 
 const ForestLayout: React.FC = () => {
   // ============ USER STATE ============
@@ -33,47 +43,7 @@ const ForestLayout: React.FC = () => {
   const [loadingUser, setLoadingUser] = useState(true);
 
   // ============ POSTS STATE ============
-  const [posts, setPosts] = useState([
-    {
-      id: 1,
-      userId: 2,
-      username: 'jav.e',
-      userAvatar: 'J',
-      userImage: null,
-      location: 'San Francisco, CA',
-      timeAgo: '3 hours ago',
-      image: 'https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=600&auto=format',
-      video: null,
-      caption: 'Sunset hike at Battery Hill\nViews like this never get old!',
-      hashtags: '#SanFrancisco #Hiking #GoldenHour',
-      likes: 24500,
-      comments: [
-        { id: 1, username: 'sarah.w', text: 'Stunning shot! 🌅', time: '2h ago', likes: 12, gif: null, video: null },
-        { id: 2, username: 'mike_95', text: 'Beautiful view!', time: '1h ago', likes: 3, gif: null, video: null }
-      ],
-      liked: false,
-      saved: false
-    },
-    {
-      id: 2,
-      userId: 3,
-      username: 'travelwithlena',
-      userAvatar: 'L',
-      userImage: null,
-      location: 'Redwood Forest',
-      timeAgo: '5 hours ago',
-      image: 'https://images.unsplash.com/photo-1448375240586-882707db888b?w=600&auto=format',
-      video: null,
-      caption: 'Walking through ancient trees 🌲✨',
-      hashtags: '#Redwoods #Nature #Magic',
-      likes: 12800,
-      comments: [
-        { id: 1, username: 'jav.e', text: 'So magical! ✨', time: '3h ago', likes: 5, gif: null, video: null }
-      ],
-      liked: false,
-      saved: false
-    }
-  ]);
+  const [posts, setPosts] = useState<any[]>([]);
 
   // ============ GROUP CHAT STATE ============
   const [showGroupChat, setShowGroupChat] = useState<number | null>(null);
@@ -82,8 +52,18 @@ const ForestLayout: React.FC = () => {
   ]);
 
   // ============ STORIES STATE ============
-  const [stories, setStories] = useState([
-    { id: 1, username: 'Your Story', avatar: '🌙', isAdd: true, viewed: false, image: null, viewers: [] as string[], likes: [] as string[] },
+  const [stories, setStories] = useState<Array<{
+    id: number;
+    username: string;
+    avatar: string;
+    isAdd?: boolean;
+    viewed: boolean;
+    image: string | null;
+    time?: string;
+    viewers: string[];
+    likes: string[];
+  }>>([
+    { id: 1, username: 'Your Story', avatar: '🌙', isAdd: true, viewed: false, image: null, viewers: [], likes: [] },
     { id: 2, username: 'jav.e', avatar: 'J', image: null, viewed: false, time: '2h ago', viewers: ['sarah.w', 'mike_95'], likes: ['sarah.w'] },
     { id: 3, username: 'sarah.w', avatar: 'S', image: null, viewed: false, time: '3h ago', viewers: ['jav.e'], likes: [] },
     { id: 4, username: 'mike_95', avatar: 'M', image: null, viewed: true, time: '1d ago', viewers: [], likes: [] },
@@ -157,14 +137,14 @@ const ForestLayout: React.FC = () => {
         
         setCurrentUser({
           id: user.id,
-          name: profile?.full_name || user.email?.split('@')[0] || 'User',
+          name: profile?.display_name || user.email?.split('@')[0] || 'User',
           username: profile?.username || `@${user.email?.split('@')[0]}`,
           avatar: profile?.avatar_url || user.email?.[0]?.toUpperCase() || '👤',
           profileImage: profile?.avatar_url || null,
           bio: profile?.bio || '✨ Storyteller ✨',
           email: user.email,
-          followers: profile?.followers_count || 0,
-          following: profile?.following_count || 0,
+          followers: 0,
+          following: 0,
           stories: 0,
           isPrivate: false,
           verified: false,
@@ -176,6 +156,181 @@ const ForestLayout: React.FC = () => {
     
     getUser();
   }, []);
+
+  // ============ LOAD REAL POSTS ============
+  useEffect(() => {
+    if (!currentUser?.id) return;
+    const loadPosts = async () => {
+      setLoading(true);
+      // Fetch published books as posts
+      const { data: books } = await supabase
+        .from('books')
+        .select('*')
+        .eq('is_published', true)
+        .order('created_at', { ascending: false })
+        .limit(50);
+
+      if (books && books.length > 0) {
+        // Get author profiles
+        const authorIds = [...new Set(books.map(b => b.author_id))];
+        const { data: profiles } = await supabase
+          .from('profiles')
+          .select('id, username, display_name, avatar_url')
+          .in('id', authorIds);
+
+        const profileMap = new Map(profiles?.map(p => [p.id, p]) || []);
+
+        // Get likes for current user
+        const { data: userLikes } = await supabase
+          .from('likes')
+          .select('book_id')
+          .eq('user_id', currentUser.id);
+        const likedBookIds = new Set(userLikes?.map(l => l.book_id) || []);
+
+        // Get bookmarks for current user
+        const { data: userBookmarks } = await supabase
+          .from('bookmarks')
+          .select('book_id')
+          .eq('user_id', currentUser.id);
+        const savedBookIds = new Set(userBookmarks?.map(b => b.book_id) || []);
+
+        // Get like counts
+        const { data: likeCounts } = await supabase
+          .from('likes')
+          .select('book_id');
+        const likeCountMap = new Map<string, number>();
+        likeCounts?.forEach(l => {
+          likeCountMap.set(l.book_id, (likeCountMap.get(l.book_id) || 0) + 1);
+        });
+
+        // Get comments
+        const bookIds = books.map(b => b.id);
+        const { data: allComments } = await supabase
+          .from('comments')
+          .select('*')
+          .in('book_id', bookIds)
+          .order('created_at', { ascending: true });
+
+        const commentsByBook = new Map<string, any[]>();
+        if (allComments) {
+          const commentUserIds = [...new Set(allComments.map(c => c.user_id))];
+          const { data: commentProfiles } = await supabase
+            .from('profiles')
+            .select('id, username, display_name')
+            .in('id', commentUserIds);
+          const commentProfileMap = new Map(commentProfiles?.map(p => [p.id, p]) || []);
+
+          allComments.forEach(c => {
+            const cp = commentProfileMap.get(c.user_id);
+            const arr = commentsByBook.get(c.book_id) || [];
+            arr.push({
+              id: c.id,
+              username: cp?.username || cp?.display_name || 'user',
+              text: c.content,
+              time: getTimeAgo(c.created_at),
+              likes: 0,
+              gif: null,
+              video: null
+            });
+            commentsByBook.set(c.book_id, arr);
+          });
+        }
+
+        const mappedPosts = books.map(book => {
+          const author = profileMap.get(book.author_id);
+          return {
+            id: book.id,
+            userId: book.author_id,
+            username: author?.username || author?.display_name || 'unknown',
+            userAvatar: author?.avatar_url?.[0]?.toUpperCase() || '👤',
+            userImage: author?.avatar_url || null,
+            location: book.genre || '',
+            timeAgo: getTimeAgo(book.created_at),
+            image: book.cover_image_url || '',
+            video: null,
+            caption: book.description || book.title,
+            hashtags: (book.tags || []).map((t: string) => `#${t}`).join(' '),
+            likes: likeCountMap.get(book.id) || 0,
+            comments: commentsByBook.get(book.id) || [],
+            liked: likedBookIds.has(book.id),
+            saved: savedBookIds.has(book.id)
+          };
+        });
+        setPosts(mappedPosts);
+      } else {
+        setPosts([]);
+      }
+      setLoading(false);
+    };
+    loadPosts();
+  }, [currentUser?.id]);
+
+  // ============ LOAD REAL STORIES ============
+  useEffect(() => {
+    if (!currentUser?.id) return;
+    const loadStories = async () => {
+      const { data: statuses } = await supabase
+        .from('statuses')
+        .select('*')
+        .order('created_at', { ascending: false });
+
+      if (statuses && statuses.length > 0) {
+        const userIds = [...new Set(statuses.map(s => s.user_id))];
+        const { data: profiles } = await supabase
+          .from('profiles')
+          .select('id, username, display_name, avatar_url')
+          .in('id', userIds);
+        const profileMap = new Map(profiles?.map(p => [p.id, p]) || []);
+
+        const realStories = statuses.map((s, i) => {
+          const p = profileMap.get(s.user_id);
+          return {
+            id: i + 2,
+            username: p?.username || p?.display_name || 'user',
+            avatar: p?.avatar_url?.[0]?.toUpperCase() || '👤',
+            isAdd: false,
+            viewed: false,
+            image: s.media_url,
+            time: getTimeAgo(s.created_at),
+            viewers: [] as string[],
+            likes: [] as string[]
+          };
+        });
+        setStories([
+          { id: 1, username: 'Your Story', avatar: currentUser.avatar || '🌙', isAdd: true, viewed: false, image: null, viewers: [], likes: [] },
+          ...realStories
+        ]);
+      }
+    };
+    loadStories();
+  }, [currentUser?.id]);
+
+  // ============ LOAD REAL FOLLOWS ============
+  useEffect(() => {
+    if (!currentUser?.id) return;
+    const loadFollows = async () => {
+      const { data } = await supabase
+        .from('follows')
+        .select('following_id')
+        .eq('follower_id', currentUser.id);
+      if (data) {
+        setFollowedUsers(data.map(f => f.following_id) as any);
+      }
+
+      // Update follower/following counts
+      const { count: followersCount } = await supabase
+        .from('follows')
+        .select('*', { count: 'exact', head: true })
+        .eq('following_id', currentUser.id);
+      const { count: followingCount } = await supabase
+        .from('follows')
+        .select('*', { count: 'exact', head: true })
+        .eq('follower_id', currentUser.id);
+      
+      setCurrentUser((prev: any) => prev ? { ...prev, followers: followersCount || 0, following: followingCount || 0 } : prev);
+    };
+    loadFollows();
+  }, [currentUser?.id]);
 
   // ============ RESIZE HANDLER ============
   useEffect(() => {
@@ -202,7 +357,7 @@ const ForestLayout: React.FC = () => {
       )
       .subscribe();
 
-    return () => subscription.unsubscribe();
+    return () => { subscription.unsubscribe(); };
   }, [currentUser?.id]);
 
   // Users list
@@ -249,31 +404,57 @@ const ForestLayout: React.FC = () => {
     }
   };
 
-  const handleCreatePost = () => {
+  const handleCreatePost = async () => {
     if ((newPostImage || newPostVideo) && newPostCaption && currentUser) {
-      const newPost = {
-        id: posts.length + 1,
-        userId: currentUser.id,
-        username: currentUser.name,
-        userAvatar: currentUser.avatar,
-        userImage: currentUser.profileImage,
-        location: 'Current Location',
-        timeAgo: 'Just now',
-        image: newPostImage || '',
-        video: newPostVideo || null,
-        caption: newPostCaption,
-        hashtags: '#NewStory',
-        likes: 0,
-        comments: [],
-        liked: false,
-        saved: false
-      };
-      setPosts([newPost, ...posts]);
+      // Upload image to storage if it's a data URL
+      let imageUrl = newPostImage;
+      if (newPostImage && newPostImage.startsWith('data:')) {
+        const blob = await fetch(newPostImage).then(r => r.blob());
+        const fileName = `posts/${currentUser.id}/${Date.now()}.jpg`;
+        const { data: uploadData } = await supabase.storage.from('uploads').upload(fileName, blob);
+        if (uploadData) {
+          const { data: urlData } = supabase.storage.from('uploads').getPublicUrl(fileName);
+          imageUrl = urlData.publicUrl;
+        }
+      }
+
+      const { data: newBook, error } = await supabase
+        .from('books')
+        .insert({
+          author_id: currentUser.id,
+          title: newPostCaption.substring(0, 100),
+          description: newPostCaption,
+          cover_image_url: imageUrl,
+          is_published: true,
+          is_draft: false,
+        })
+        .select()
+        .single();
+
+      if (newBook && !error) {
+        const newPost = {
+          id: newBook.id,
+          userId: currentUser.id,
+          username: currentUser.name,
+          userAvatar: currentUser.avatar,
+          userImage: currentUser.profileImage,
+          location: '',
+          timeAgo: 'Just now',
+          image: imageUrl || '',
+          video: newPostVideo || null,
+          caption: newPostCaption,
+          hashtags: '',
+          likes: 0,
+          comments: [],
+          liked: false,
+          saved: false
+        };
+        setPosts([newPost, ...posts]);
+      }
       setNewPostCaption('');
       setNewPostImage(null);
       setNewPostVideo(null);
       setShowCreatePost(false);
-      alert('Post created!');
     }
   };
 
@@ -295,26 +476,36 @@ const ForestLayout: React.FC = () => {
     }
   };
 
-  const handleCreateStory = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleCreateStory = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file && currentUser) {
-      const reader = new FileReader();
-      reader.onloadend = () => {
+      const fileName = `stories/${currentUser.id}/${Date.now()}.${file.name.split('.').pop()}`;
+      const { data: uploadData } = await supabase.storage.from('uploads').upload(fileName, file);
+      if (uploadData) {
+        const { data: urlData } = supabase.storage.from('uploads').getPublicUrl(fileName);
+        const mediaUrl = urlData.publicUrl;
+        const mediaType = file.type.startsWith('video') ? 'video' : 'image';
+
+        await supabase.from('statuses').insert({
+          user_id: currentUser.id,
+          media_url: mediaUrl,
+          media_type: mediaType,
+          caption: null
+        });
+
         const newStory = {
           id: stories.length + 1,
           username: currentUser.name,
           avatar: currentUser.avatar,
           isAdd: false,
           viewed: false,
-          image: reader.result as string,
+          image: mediaUrl,
           time: 'Just now',
-          viewers: [],
-          likes: []
+          viewers: [] as string[],
+          likes: [] as string[]
         };
-        setStories([newStory, ...stories.filter(s => !s.isAdd)]);
-        alert('Story uploaded!');
-      };
-      reader.readAsDataURL(file);
+        setStories(prev => [prev[0], newStory, ...prev.slice(1)]);
+      }
     }
   };
 
@@ -336,13 +527,16 @@ const ForestLayout: React.FC = () => {
     }
   };
 
-  const followUser = (userId: number) => {
-    setFollowedUsers([...followedUsers, userId]);
-    // Note: This would need to be updated to work with the notifications hook
+  const followUser = async (userId: any) => {
+    if (!currentUser) return;
+    await supabase.from('follows').insert({ follower_id: currentUser.id, following_id: userId });
+    setFollowedUsers((prev: any) => [...prev, userId]);
   };
 
-  const unfollowUser = (userId: number) => {
-    setFollowedUsers(followedUsers.filter(id => id !== userId));
+  const unfollowUser = async (userId: any) => {
+    if (!currentUser) return;
+    await supabase.from('follows').delete().eq('follower_id', currentUser.id).eq('following_id', userId);
+    setFollowedUsers((prev: any[]) => prev.filter((id: any) => id !== userId));
   };
 
   const createNotification = async (userId: string, title: string, content: string, type: string, entityId?: string) => {
@@ -351,11 +545,11 @@ const ForestLayout: React.FC = () => {
       .from('notifications')
       .insert([{
         user_id: userId,
-        actor_id: user?.id,
+        from_user_id: user?.id,
         title,
-        content,
+        body: content,
         type,
-        entity_id: entityId,
+        link: entityId || null,
         is_read: false
       }]);
   };
@@ -364,67 +558,70 @@ const ForestLayout: React.FC = () => {
     soundManager.playBuiltIn('gentle');
   };
 
-  const handleLike = async (postId: number) => {
+  const handleLike = async (postId: any) => {
     if (!currentUser) return;
-    setPosts(posts.map(post => {
-      if (post.id === postId) {
-        const newLiked = !post.liked;
-        if (newLiked && post.userId !== currentUser.id) {
-          createNotification(
-            post.userId.toString(),
-            'New Like',
-            `${currentUser.name} liked your post: "${post.caption.substring(0, 50)}..."`,
-            'like',
-            postId.toString()
-          );
-          playNotificationSound();
-        }
-        return { ...post, liked: newLiked, likes: post.liked ? post.likes - 1 : post.likes + 1 };
-      }
-      return post;
-    }));
-  };
+    const post = posts.find(p => p.id === postId);
+    if (!post) return;
+    const newLiked = !post.liked;
 
-  const handleSave = (postId: number) => {
-    setPosts(posts.map(post => 
-      post.id === postId ? { ...post, saved: !post.saved } : post
-    ));
-    alert(posts.find(p => p.id === postId)?.saved ? 'Removed from saved' : 'Saved to collection');
-  };
+    // Optimistic update
+    setPosts(posts.map(p => p.id === postId ? { ...p, liked: newLiked, likes: newLiked ? p.likes + 1 : p.likes - 1 } : p));
 
-  const handleAddComment = async (postId: number, text: string) => {
-    if (text.trim() && currentUser) {
-      const post = posts.find(p => p.id === postId);
-      if (post && post.userId !== currentUser.id) {
-        createNotification(
-          post.userId.toString(),
-          'New Comment',
-          `${currentUser.name} commented: "${text.substring(0, 50)}..."`,
-          'comment',
-          postId.toString()
-        );
+    if (newLiked) {
+      await supabase.from('likes').insert({ user_id: currentUser.id, book_id: postId });
+      if (post.userId !== currentUser.id) {
+        createNotification(post.userId, 'New Like', `${currentUser.name} liked your post`, 'like', postId);
         playNotificationSound();
       }
-      
-      setPosts(posts.map(post => {
-        if (post.id === postId) {
-          return {
-            ...post,
-            comments: [...post.comments, {
-              id: post.comments.length + 1,
-              username: currentUser.name,
-              text: text,
-              time: 'Just now',
-              likes: 0,
-              gif: null,
-              video: null
-            }]
-          };
-        }
-        return post;
-      }));
-      setCommentText({ ...commentText, [postId]: '' });
+    } else {
+      await supabase.from('likes').delete().eq('user_id', currentUser.id).eq('book_id', postId);
     }
+  };
+
+  const handleSave = async (postId: any) => {
+    if (!currentUser) return;
+    const post = posts.find(p => p.id === postId);
+    if (!post) return;
+    const newSaved = !post.saved;
+
+    setPosts(posts.map(p => p.id === postId ? { ...p, saved: newSaved } : p));
+
+    if (newSaved) {
+      await supabase.from('bookmarks').insert({ user_id: currentUser.id, book_id: postId });
+    } else {
+      await supabase.from('bookmarks').delete().eq('user_id', currentUser.id).eq('book_id', postId);
+    }
+  };
+
+  const handleAddComment = async (postId: any, text: string) => {
+    if (!text.trim() || !currentUser) return;
+
+    await supabase.from('comments').insert({ user_id: currentUser.id, book_id: postId, content: text });
+
+    const post = posts.find(p => p.id === postId);
+    if (post && post.userId !== currentUser.id) {
+      createNotification(post.userId, 'New Comment', `${currentUser.name} commented: "${text.substring(0, 50)}..."`, 'comment', postId);
+      playNotificationSound();
+    }
+
+    setPosts(posts.map(p => {
+      if (p.id === postId) {
+        return {
+          ...p,
+          comments: [...p.comments, {
+            id: Date.now(),
+            username: currentUser.name,
+            text,
+            time: 'Just now',
+            likes: 0,
+            gif: null,
+            video: null
+          }]
+        };
+      }
+      return p;
+    }));
+    setCommentText({ ...commentText, [postId]: '' });
   };
 
   const handleSendMessage = (text: string) => {

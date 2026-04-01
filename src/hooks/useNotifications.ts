@@ -26,7 +26,7 @@ export const useNotifications = (userId: string) => {
       )
       .subscribe();
 
-    return () => subscription.unsubscribe();
+    return () => { subscription.unsubscribe(); };
   }, [userId]);
 
   const fetchNotifications = async () => {

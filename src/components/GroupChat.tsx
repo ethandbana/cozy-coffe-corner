@@ -9,6 +9,7 @@ interface Member {
   name: string;
   avatar: string;
   isAdmin: boolean;
+  online?: boolean;
 }
 
 interface GroupChatProps {

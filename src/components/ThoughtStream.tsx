@@ -162,7 +162,6 @@ export const ThoughtStream: React.FC<ThoughtStreamProps> = ({ onClose }) => {
       }}>
         <div>
           <h1 style={{ 
-            color: 'white', 
             margin: 0, 
             fontSize: '28px',
             background: 'linear-gradient(135deg, #fff, #7c9cff)',
