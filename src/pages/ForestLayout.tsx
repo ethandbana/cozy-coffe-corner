@@ -404,31 +404,57 @@ const ForestLayout: React.FC = () => {
     }
   };
 
-  const handleCreatePost = () => {
+  const handleCreatePost = async () => {
     if ((newPostImage || newPostVideo) && newPostCaption && currentUser) {
-      const newPost = {
-        id: posts.length + 1,
-        userId: currentUser.id,
-        username: currentUser.name,
-        userAvatar: currentUser.avatar,
-        userImage: currentUser.profileImage,
-        location: 'Current Location',
-        timeAgo: 'Just now',
-        image: newPostImage || '',
-        video: newPostVideo || null,
-        caption: newPostCaption,
-        hashtags: '#NewStory',
-        likes: 0,
-        comments: [],
-        liked: false,
-        saved: false
-      };
-      setPosts([newPost, ...posts]);
+      // Upload image to storage if it's a data URL
+      let imageUrl = newPostImage;
+      if (newPostImage && newPostImage.startsWith('data:')) {
+        const blob = await fetch(newPostImage).then(r => r.blob());
+        const fileName = `posts/${currentUser.id}/${Date.now()}.jpg`;
+        const { data: uploadData } = await supabase.storage.from('uploads').upload(fileName, blob);
+        if (uploadData) {
+          const { data: urlData } = supabase.storage.from('uploads').getPublicUrl(fileName);
+          imageUrl = urlData.publicUrl;
+        }
+      }
+
+      const { data: newBook, error } = await supabase
+        .from('books')
+        .insert({
+          author_id: currentUser.id,
+          title: newPostCaption.substring(0, 100),
+          description: newPostCaption,
+          cover_image_url: imageUrl,
+          is_published: true,
+          is_draft: false,
+        })
+        .select()
+        .single();
+
+      if (newBook && !error) {
+        const newPost = {
+          id: newBook.id,
+          userId: currentUser.id,
+          username: currentUser.name,
+          userAvatar: currentUser.avatar,
+          userImage: currentUser.profileImage,
+          location: '',
+          timeAgo: 'Just now',
+          image: imageUrl || '',
+          video: newPostVideo || null,
+          caption: newPostCaption,
+          hashtags: '',
+          likes: 0,
+          comments: [],
+          liked: false,
+          saved: false
+        };
+        setPosts([newPost, ...posts]);
+      }
       setNewPostCaption('');
       setNewPostImage(null);
       setNewPostVideo(null);
       setShowCreatePost(false);
-      alert('Post created!');
     }
   };
 
