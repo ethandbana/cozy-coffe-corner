@@ -476,26 +476,36 @@ const ForestLayout: React.FC = () => {
     }
   };
 
-  const handleCreateStory = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleCreateStory = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file && currentUser) {
-      const reader = new FileReader();
-      reader.onloadend = () => {
+      const fileName = `stories/${currentUser.id}/${Date.now()}.${file.name.split('.').pop()}`;
+      const { data: uploadData } = await supabase.storage.from('uploads').upload(fileName, file);
+      if (uploadData) {
+        const { data: urlData } = supabase.storage.from('uploads').getPublicUrl(fileName);
+        const mediaUrl = urlData.publicUrl;
+        const mediaType = file.type.startsWith('video') ? 'video' : 'image';
+
+        await supabase.from('statuses').insert({
+          user_id: currentUser.id,
+          media_url: mediaUrl,
+          media_type: mediaType,
+          caption: null
+        });
+
         const newStory = {
           id: stories.length + 1,
           username: currentUser.name,
           avatar: currentUser.avatar,
           isAdd: false,
           viewed: false,
-          image: reader.result as string,
+          image: mediaUrl,
           time: 'Just now',
-          viewers: [],
-          likes: []
+          viewers: [] as string[],
+          likes: [] as string[]
         };
-        setStories([newStory, ...stories.filter(s => !s.isAdd)]);
-        alert('Story uploaded!');
-      };
-      reader.readAsDataURL(file);
+        setStories(prev => [prev[0], newStory, ...prev.slice(1)]);
+      }
     }
   };
 
