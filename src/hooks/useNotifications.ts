@@ -9,7 +9,8 @@ export const useNotifications = (userId: string) => {
   useEffect(() => {
     if (!userId) return;
 
-    requestNotificationPermission();
+    // Request permission (optional)
+    requestNotificationPermission().catch(console.error);
 
     fetchNotifications();
 
@@ -21,12 +22,6 @@ export const useNotifications = (userId: string) => {
           const newNotif = payload.new;
           setNotifications(prev => [newNotif, ...prev]);
           setUnreadCount(prev => prev + 1);
-          
-          showLocalNotification(
-            newNotif.title || 'New Notification',
-            newNotif.content || '',
-            '/logo.png'
-          );
         }
       )
       .subscribe();

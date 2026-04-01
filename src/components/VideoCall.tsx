@@ -15,6 +15,9 @@ export const VideoCall: React.FC<VideoCallProps> = ({ roomUrl, onLeave, isAudioO
   const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    // Create a demo room if none provided
+    const actualRoomUrl = roomUrl || 'https://inkoria.daily.co/hello';
+    
     const frame = DailyIframe.createFrame(containerRef.current!, {
       showLeaveButton: true,
       showFullscreenButton: true,
@@ -22,7 +25,7 @@ export const VideoCall: React.FC<VideoCallProps> = ({ roomUrl, onLeave, isAudioO
       showLocalVideo: !isAudioOnly,
     });
     
-    frame.join({ url: roomUrl });
+    frame.join({ url: actualRoomUrl });
     
     frame.on('left-meeting', () => {
       onLeave();
