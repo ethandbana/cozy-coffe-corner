@@ -12,6 +12,7 @@ import { WhatsAppShare } from '../components/WhatsAppShare';
 import { ThoughtStream } from '../components/ThoughtStream';
 import { NotificationModal } from '../components/NotificationModal';
 import { Drafts } from '../components/Drafts';
+import { VideoCall } from '../components/VideoCall';
 import { Sparkles } from 'lucide-react';
 import { 
   Home, Search, Compass, Heart, User, PlusSquare, 
@@ -41,6 +42,7 @@ const ForestLayout: React.FC = () => {
   // ============ USER STATE ============
   const [currentUser, setCurrentUser] = useState<any>(null);
   const [loadingUser, setLoadingUser] = useState(true);
+  const [showPostMenu, setShowPostMenu] = useState<string | null>(null);
 
   // ============ POSTS STATE ============
   const [posts, setPosts] = useState<any[]>([]);
@@ -360,14 +362,34 @@ const ForestLayout: React.FC = () => {
     return () => { subscription.unsubscribe(); };
   }, [currentUser?.id]);
 
-  // Users list
-  const [allUsers] = useState([
-    { id: 1, name: 'LovableWriter', username: '@lovablewriter', avatar: '🌙', bio: 'Storyteller | Dreamer', followers: 1247, isFollowing: false, isCurrentUser: true, verified: true },
-    { id: 2, name: 'jav.e', username: '@jav.e', avatar: 'J', bio: 'Adventure seeker 🌲✨', followers: 3420, isFollowing: true, verified: false },
-    { id: 3, name: 'sarah.w', username: '@sarah.w', avatar: 'S', bio: 'Photographer | Nature lover 📸', followers: 2891, isFollowing: true, verified: true },
-    { id: 4, name: 'mike_95', username: '@mike_95', avatar: 'M', bio: 'Writer | Explorer', followers: 1567, isFollowing: false, verified: false },
-    { id: 5, name: 'travelwithlena', username: '@travelwithlena', avatar: 'L', bio: 'Travel blogger 🌍', followers: 5678, isFollowing: false, verified: true },
-  ]);
+  // Real users loaded from DB
+  const [allUsers, setAllUsers] = useState<any[]>([]);
+
+  useEffect(() => {
+    if (!currentUser?.id) return;
+    const loadAllUsers = async () => {
+      const { data } = await supabase
+        .from('profiles')
+        .select('id, username, display_name, avatar_url, bio, is_online')
+        .neq('id', currentUser.id)
+        .limit(50);
+      if (data) {
+        setAllUsers(data.map((p, i) => ({
+          id: p.id,
+          name: p.display_name || p.username || 'User',
+          username: `@${p.username || p.id.substring(0, 8)}`,
+          avatar: p.avatar_url?.[0]?.toUpperCase() || '👤',
+          avatarUrl: p.avatar_url,
+          bio: p.bio || '',
+          followers: 0,
+          isFollowing: (followedUsers as any[]).includes(p.id),
+          isCurrentUser: false,
+          verified: false
+        })));
+      }
+    };
+    loadAllUsers();
+  }, [currentUser?.id, followedUsers]);
 
   const conversations = [
     { id: 1, name: 'Sarah Meyer', message: 'Hey are you writing tonight?', time: '2m', unread: true, avatar: 'S', online: true, typing: false },
@@ -679,8 +701,27 @@ const ForestLayout: React.FC = () => {
     input.click();
   };
 
-  const startCall = (type: string) => {
-    alert(`📞 ${type} call with ${selectedChat}...\n\nThis would connect to a real call service in production.`);
+  const [activeCall, setActiveCall] = useState<{ url: string; isAudioOnly: boolean } | null>(null);
+
+  const startCall = async (type: string) => {
+    if (!currentUser || !selectedChat) return;
+    // Find the conversation partner
+    const conv = conversations.find(c => c.name === selectedChat);
+    if (!conv) {
+      alert(`📞 ${type} call with ${selectedChat}...\n\nNo partner found.`);
+      return;
+    }
+    try {
+      const { data, error } = await supabase.functions.invoke('create-daily-room', {
+        body: { partnerId: conv.id.toString(), callType: type.toLowerCase() },
+      });
+      if (error) throw error;
+      if (data?.url) {
+        setActiveCall({ url: data.url, isAudioOnly: type.toLowerCase() === 'audio' });
+      }
+    } catch (err: any) {
+      alert(`Failed to start call: ${err.message}`);
+    }
   };
 
   const handleBackgroundUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -848,12 +889,12 @@ const ForestLayout: React.FC = () => {
               Cancel
             </button>
             <button
-              onClick={() => {
+              onClick={async () => {
+                await supabase.from('books').update({ description: newCaption }).eq('id', editingPost.id);
                 setPosts(posts.map(post => 
                   post.id === editingPost.id ? { ...post, caption: newCaption } : post
                 ));
                 setEditingPost(null);
-                alert('Post updated!');
               }}
               style={{
                 flex: 1,
@@ -1212,17 +1253,52 @@ const ForestLayout: React.FC = () => {
                 <div style={{ color: 'rgba(255,255,255,0.7)', fontSize: '11px' }}>{post.location}</div>
               </div>
             </div>
-            <div style={{ display: 'flex', gap: '8px' }}>
-              <MoreHorizontal size={18} style={{ color: 'white', cursor: 'pointer' }} />
-              {currentUser && post.userId === currentUser.id && (
-                <>
-                  <button onClick={() => setEditingPost(post)} style={{ background: 'none', border: 'none', cursor: 'pointer' }}>
-                    <Edit2 size={18} color="white" />
+            <div style={{ position: 'relative' }}>
+              <button onClick={() => setShowPostMenu(showPostMenu === post.id ? null : post.id)} style={{ background: 'none', border: 'none', cursor: 'pointer' }}>
+                <MoreHorizontal size={18} style={{ color: 'white' }} />
+              </button>
+              {showPostMenu === post.id && (
+                <div style={{ position: 'absolute', right: 0, top: '24px', background: 'rgba(20,20,40,0.95)', backdropFilter: 'blur(12px)', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.15)', padding: '4px', zIndex: 50, minWidth: '160px' }}>
+                  {currentUser && post.userId === currentUser.id && (
+                    <>
+                      <button onClick={() => { setEditingPost(post); setShowPostMenu(null); }} style={{ display: 'flex', alignItems: 'center', gap: '8px', width: '100%', padding: '10px 12px', background: 'transparent', border: 'none', color: 'white', cursor: 'pointer', borderRadius: '8px', fontSize: '13px' }}
+                        onMouseEnter={e => (e.currentTarget.style.background = 'rgba(255,255,255,0.1)')}
+                        onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}>
+                        <Edit2 size={14} /> Edit Post
+                      </button>
+                      <button onClick={async () => {
+                        if (window.confirm('Delete this post permanently?')) {
+                          await supabase.from('books').delete().eq('id', post.id);
+                          setPosts(posts.filter(p => p.id !== post.id));
+                          setShowPostMenu(null);
+                        }
+                      }} style={{ display: 'flex', alignItems: 'center', gap: '8px', width: '100%', padding: '10px 12px', background: 'transparent', border: 'none', color: '#ff6b6b', cursor: 'pointer', borderRadius: '8px', fontSize: '13px' }}
+                        onMouseEnter={e => (e.currentTarget.style.background = 'rgba(255,100,100,0.1)')}
+                        onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}>
+                        <Trash2 size={14} /> Delete Post
+                      </button>
+                    </>
+                  )}
+                  {currentUser && post.userId !== currentUser.id && (
+                    <>
+                      <button onClick={() => { followUser(post.userId); setShowPostMenu(null); }} style={{ display: 'flex', alignItems: 'center', gap: '8px', width: '100%', padding: '10px 12px', background: 'transparent', border: 'none', color: 'white', cursor: 'pointer', borderRadius: '8px', fontSize: '13px' }}
+                        onMouseEnter={e => (e.currentTarget.style.background = 'rgba(255,255,255,0.1)')}
+                        onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}>
+                        <Users size={14} /> {(followedUsers as any[]).includes(post.userId) ? 'Unfollow' : 'Follow'}
+                      </button>
+                      <button onClick={() => { window.location.href = `/messages?chat=${post.userId}`; setShowPostMenu(null); }} style={{ display: 'flex', alignItems: 'center', gap: '8px', width: '100%', padding: '10px 12px', background: 'transparent', border: 'none', color: 'white', cursor: 'pointer', borderRadius: '8px', fontSize: '13px' }}
+                        onMouseEnter={e => (e.currentTarget.style.background = 'rgba(255,255,255,0.1)')}
+                        onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}>
+                        <Send size={14} /> Send Message
+                      </button>
+                    </>
+                  )}
+                  <button onClick={() => { alert('Report submitted. Thank you!'); setShowPostMenu(null); }} style={{ display: 'flex', alignItems: 'center', gap: '8px', width: '100%', padding: '10px 12px', background: 'transparent', border: 'none', color: 'rgba(255,255,255,0.6)', cursor: 'pointer', borderRadius: '8px', fontSize: '13px' }}
+                    onMouseEnter={e => (e.currentTarget.style.background = 'rgba(255,255,255,0.1)')}
+                    onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}>
+                    <Flag size={14} /> Report
                   </button>
-                  <button onClick={() => { if (window.confirm('Delete this post?')) setPosts(posts.filter(p => p.id !== post.id)); }} style={{ background: 'none', border: 'none', cursor: 'pointer' }}>
-                    <Trash2 size={18} color="#ff6b6b" />
-                  </button>
-                </>
+                </div>
               )}
             </div>
           </div>
@@ -1867,6 +1943,7 @@ const ForestLayout: React.FC = () => {
     <div style={{ minHeight: '100vh', position: 'relative' }}>
       <div style={{ position: 'fixed', top: 0, left: 0, width: '100%', height: '100%', backgroundImage: `url(${backgroundImage})`, backgroundSize: 'cover', backgroundPosition: 'center', backgroundAttachment: 'fixed', zIndex: 0 }} />
       <div style={{ position: 'fixed', top: 0, left: 0, width: '100%', height: '100%', background: 'rgba(0, 0, 0, 0.25)', zIndex: 1 }} />
+      {activeCall && <VideoCall roomUrl={activeCall.url} isAudioOnly={activeCall.isAudioOnly} onLeave={() => setActiveCall(null)} />}
       
       {showSettings && <SettingsModal />}
       {showOnboarding && <OnboardingTour onComplete={() => setShowOnboarding(false)} />}

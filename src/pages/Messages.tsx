@@ -1,5 +1,5 @@
 import Layout from "@/components/Layout";
-import { Search } from "lucide-react";
+import { Search, PenSquare } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useState, useEffect, useRef, useMemo, useCallback } from "react";
@@ -13,6 +13,8 @@ import ChatBubble from "@/components/chat/ChatBubble";
 import ChatInput from "@/components/chat/ChatInput";
 import ConversationItem from "@/components/chat/ConversationItem";
 import TypingIndicator from "@/components/chat/TypingIndicator";
+import NewConversationModal from "@/components/NewConversationModal";
+import { VideoCall } from "@/components/VideoCall";
 
 interface Conversation {
   userId: string;
@@ -35,6 +37,8 @@ const Messages = () => {
   const [chatPartner, setChatPartner] = useState<any>(null);
   const [search, setSearch] = useState("");
   const [isPartnerTyping, setIsPartnerTyping] = useState(false);
+  const [showNewConversation, setShowNewConversation] = useState(false);
+  const [activeCall, setActiveCall] = useState<{ url: string; isAudioOnly: boolean } | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const typingTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
@@ -188,6 +192,22 @@ const Messages = () => {
     supabase.channel(channelName).send({ type: "broadcast", event: "typing", payload: { userId: user.id } });
   }, [user, activeChat]);
 
+  const startCall = async (callType: "audio" | "video") => {
+    if (!activeChat || !user) return;
+    toast.info(`Starting ${callType} call...`);
+    try {
+      const { data, error } = await supabase.functions.invoke("create-daily-room", {
+        body: { partnerId: activeChat, callType },
+      });
+      if (error) throw error;
+      if (data?.url) {
+        setActiveCall({ url: data.url, isAudioOnly: callType === "audio" });
+      }
+    } catch (err: any) {
+      toast.error("Failed to start call: " + (err.message || "Unknown error"));
+    }
+  };
+
   const formatTime = (dateStr: string) => {
     const d = new Date(dateStr);
     const diff = Date.now() - d.getTime();
@@ -238,8 +258,11 @@ const Messages = () => {
 
     return (
       <Layout>
+        {activeCall && (
+          <VideoCall roomUrl={activeCall.url} isAudioOnly={activeCall.isAudioOnly} onLeave={() => setActiveCall(null)} />
+        )}
         <div className="flex flex-col h-[calc(100vh-var(--nav-height)-var(--bottom-nav-height))]" style={{ ...bgStyle, fontFamily, ...wallpaperStyle }}>
-          <ChatHeader partner={chatPartner} chatId={activeChat} onBack={() => setActiveChat(null)} bgStyle={bgStyle} borderStyle={borderStyle} textStyle={textStyle} mutedStyle={mutedStyle} />
+          <ChatHeader partner={chatPartner} chatId={activeChat} onBack={() => setActiveChat(null)} onStartCall={startCall} bgStyle={bgStyle} borderStyle={borderStyle} textStyle={textStyle} mutedStyle={mutedStyle} />
 
           {/* Messages */}
           <div className="flex-1 overflow-y-auto p-4 space-y-3" style={{ fontSize: `${globalPrefs.fontSize}px` }}>
@@ -270,8 +293,24 @@ const Messages = () => {
 
   return (
     <Layout>
+      {showNewConversation && user && (
+        <NewConversationModal
+          currentUserId={user.id}
+          onSelectUser={(userId) => openChat(userId)}
+          onClose={() => setShowNewConversation(false)}
+        />
+      )}
       <div className="px-4 py-4 space-y-4">
-        <h2 className="text-xl font-display font-semibold">Messages</h2>
+        <div className="flex items-center justify-between">
+          <h2 className="text-xl font-display font-semibold">Messages</h2>
+          <button
+            onClick={() => setShowNewConversation(true)}
+            className="p-2 rounded-full hover:bg-secondary transition-colors text-muted-foreground hover:text-foreground"
+            title="New conversation"
+          >
+            <PenSquare className="w-5 h-5" />
+          </button>
+        </div>
         <div className="relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <Input placeholder="Search conversations..." value={search} onChange={(e) => setSearch(e.target.value)} className="pl-10 bg-secondary border-0 font-body" />
@@ -280,8 +319,8 @@ const Messages = () => {
           {filtered.length === 0 ? (
             <div className="text-center py-16 space-y-3">
               <p className="text-muted-foreground font-body text-sm">No conversations yet</p>
-              <p className="text-xs text-muted-foreground font-body">Find writers on the Explore page to start chatting</p>
-              <Button variant="outline" onClick={() => navigate("/explore")} className="font-body text-sm">Find Writers</Button>
+              <p className="text-xs text-muted-foreground font-body">Tap the pen icon above to start a new chat</p>
+              <Button variant="outline" onClick={() => setShowNewConversation(true)} className="font-body text-sm">Start a Conversation</Button>
             </div>
           ) : (
             filtered.map((c) => (

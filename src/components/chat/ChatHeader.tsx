@@ -1,18 +1,18 @@
 import { ArrowLeft, Phone, Video } from "lucide-react";
 import ChatThemeSelector from "@/components/ChatThemeSelector";
-import { toast } from "sonner";
 
 interface ChatHeaderProps {
   partner: any;
   chatId: string;
   onBack: () => void;
+  onStartCall?: (type: "audio" | "video") => void;
   bgStyle?: React.CSSProperties;
   borderStyle?: React.CSSProperties;
   textStyle?: React.CSSProperties;
   mutedStyle?: React.CSSProperties;
 }
 
-const ChatHeader = ({ partner, chatId, onBack, bgStyle, borderStyle, textStyle, mutedStyle }: ChatHeaderProps) => {
+const ChatHeader = ({ partner, chatId, onBack, onStartCall, bgStyle, borderStyle, textStyle, mutedStyle }: ChatHeaderProps) => {
   const initial = (partner.display_name || partner.username || "?").charAt(0).toUpperCase();
 
   return (
@@ -34,14 +34,14 @@ const ChatHeader = ({ partner, chatId, onBack, bgStyle, borderStyle, textStyle, 
       </div>
       <div className="flex items-center gap-1">
         <button
-          onClick={() => toast.info("Voice calls coming soon!")}
+          onClick={() => onStartCall?.("audio")}
           className="p-2 rounded-full text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors"
           style={mutedStyle}
         >
           <Phone className="w-4.5 h-4.5" />
         </button>
         <button
-          onClick={() => toast.info("Video calls coming soon!")}
+          onClick={() => onStartCall?.("video")}
           className="p-2 rounded-full text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors"
           style={mutedStyle}
         >
