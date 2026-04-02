@@ -293,8 +293,24 @@ const Messages = () => {
 
   return (
     <Layout>
+      {showNewConversation && user && (
+        <NewConversationModal
+          currentUserId={user.id}
+          onSelectUser={(userId) => openChat(userId)}
+          onClose={() => setShowNewConversation(false)}
+        />
+      )}
       <div className="px-4 py-4 space-y-4">
-        <h2 className="text-xl font-display font-semibold">Messages</h2>
+        <div className="flex items-center justify-between">
+          <h2 className="text-xl font-display font-semibold">Messages</h2>
+          <button
+            onClick={() => setShowNewConversation(true)}
+            className="p-2 rounded-full hover:bg-secondary transition-colors text-muted-foreground hover:text-foreground"
+            title="New conversation"
+          >
+            <PenSquare className="w-5 h-5" />
+          </button>
+        </div>
         <div className="relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <Input placeholder="Search conversations..." value={search} onChange={(e) => setSearch(e.target.value)} className="pl-10 bg-secondary border-0 font-body" />
@@ -303,8 +319,8 @@ const Messages = () => {
           {filtered.length === 0 ? (
             <div className="text-center py-16 space-y-3">
               <p className="text-muted-foreground font-body text-sm">No conversations yet</p>
-              <p className="text-xs text-muted-foreground font-body">Find writers on the Explore page to start chatting</p>
-              <Button variant="outline" onClick={() => navigate("/explore")} className="font-body text-sm">Find Writers</Button>
+              <p className="text-xs text-muted-foreground font-body">Tap the pen icon above to start a new chat</p>
+              <Button variant="outline" onClick={() => setShowNewConversation(true)} className="font-body text-sm">Start a Conversation</Button>
             </div>
           ) : (
             filtered.map((c) => (
