@@ -192,6 +192,22 @@ const Messages = () => {
     supabase.channel(channelName).send({ type: "broadcast", event: "typing", payload: { userId: user.id } });
   }, [user, activeChat]);
 
+  const startCall = async (callType: "audio" | "video") => {
+    if (!activeChat || !user) return;
+    toast.info(`Starting ${callType} call...`);
+    try {
+      const { data, error } = await supabase.functions.invoke("create-daily-room", {
+        body: { partnerId: activeChat, callType },
+      });
+      if (error) throw error;
+      if (data?.url) {
+        setActiveCall({ url: data.url, isAudioOnly: callType === "audio" });
+      }
+    } catch (err: any) {
+      toast.error("Failed to start call: " + (err.message || "Unknown error"));
+    }
+  };
+
   const formatTime = (dateStr: string) => {
     const d = new Date(dateStr);
     const diff = Date.now() - d.getTime();
