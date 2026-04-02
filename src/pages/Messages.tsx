@@ -258,8 +258,11 @@ const Messages = () => {
 
     return (
       <Layout>
+        {activeCall && (
+          <VideoCall roomUrl={activeCall.url} isAudioOnly={activeCall.isAudioOnly} onLeave={() => setActiveCall(null)} />
+        )}
         <div className="flex flex-col h-[calc(100vh-var(--nav-height)-var(--bottom-nav-height))]" style={{ ...bgStyle, fontFamily, ...wallpaperStyle }}>
-          <ChatHeader partner={chatPartner} chatId={activeChat} onBack={() => setActiveChat(null)} bgStyle={bgStyle} borderStyle={borderStyle} textStyle={textStyle} mutedStyle={mutedStyle} />
+          <ChatHeader partner={chatPartner} chatId={activeChat} onBack={() => setActiveChat(null)} onStartCall={startCall} bgStyle={bgStyle} borderStyle={borderStyle} textStyle={textStyle} mutedStyle={mutedStyle} />
 
           {/* Messages */}
           <div className="flex-1 overflow-y-auto p-4 space-y-3" style={{ fontSize: `${globalPrefs.fontSize}px` }}>
