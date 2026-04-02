@@ -361,14 +361,34 @@ const ForestLayout: React.FC = () => {
     return () => { subscription.unsubscribe(); };
   }, [currentUser?.id]);
 
-  // Users list
-  const [allUsers] = useState([
-    { id: 1, name: 'LovableWriter', username: '@lovablewriter', avatar: '🌙', bio: 'Storyteller | Dreamer', followers: 1247, isFollowing: false, isCurrentUser: true, verified: true },
-    { id: 2, name: 'jav.e', username: '@jav.e', avatar: 'J', bio: 'Adventure seeker 🌲✨', followers: 3420, isFollowing: true, verified: false },
-    { id: 3, name: 'sarah.w', username: '@sarah.w', avatar: 'S', bio: 'Photographer | Nature lover 📸', followers: 2891, isFollowing: true, verified: true },
-    { id: 4, name: 'mike_95', username: '@mike_95', avatar: 'M', bio: 'Writer | Explorer', followers: 1567, isFollowing: false, verified: false },
-    { id: 5, name: 'travelwithlena', username: '@travelwithlena', avatar: 'L', bio: 'Travel blogger 🌍', followers: 5678, isFollowing: false, verified: true },
-  ]);
+  // Real users loaded from DB
+  const [allUsers, setAllUsers] = useState<any[]>([]);
+
+  useEffect(() => {
+    if (!currentUser?.id) return;
+    const loadAllUsers = async () => {
+      const { data } = await supabase
+        .from('profiles')
+        .select('id, username, display_name, avatar_url, bio, is_online')
+        .neq('id', currentUser.id)
+        .limit(50);
+      if (data) {
+        setAllUsers(data.map((p, i) => ({
+          id: p.id,
+          name: p.display_name || p.username || 'User',
+          username: `@${p.username || p.id.substring(0, 8)}`,
+          avatar: p.avatar_url?.[0]?.toUpperCase() || '👤',
+          avatarUrl: p.avatar_url,
+          bio: p.bio || '',
+          followers: 0,
+          isFollowing: (followedUsers as any[]).includes(p.id),
+          isCurrentUser: false,
+          verified: false
+        })));
+      }
+    };
+    loadAllUsers();
+  }, [currentUser?.id, followedUsers]);
 
   const conversations = [
     { id: 1, name: 'Sarah Meyer', message: 'Hey are you writing tonight?', time: '2m', unread: true, avatar: 'S', online: true, typing: false },
