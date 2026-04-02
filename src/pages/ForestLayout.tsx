@@ -41,6 +41,7 @@ const ForestLayout: React.FC = () => {
   // ============ USER STATE ============
   const [currentUser, setCurrentUser] = useState<any>(null);
   const [loadingUser, setLoadingUser] = useState(true);
+  const [showPostMenu, setShowPostMenu] = useState<string | null>(null);
 
   // ============ POSTS STATE ============
   const [posts, setPosts] = useState<any[]>([]);
