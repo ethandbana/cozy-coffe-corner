@@ -700,8 +700,27 @@ const ForestLayout: React.FC = () => {
     input.click();
   };
 
-  const startCall = (type: string) => {
-    alert(`📞 ${type} call with ${selectedChat}...\n\nThis would connect to a real call service in production.`);
+  const [activeCall, setActiveCall] = useState<{ url: string; isAudioOnly: boolean } | null>(null);
+
+  const startCall = async (type: string) => {
+    if (!currentUser || !selectedChat) return;
+    // Find the conversation partner
+    const conv = conversations.find(c => c.name === selectedChat);
+    if (!conv) {
+      alert(`📞 ${type} call with ${selectedChat}...\n\nNo partner found.`);
+      return;
+    }
+    try {
+      const { data, error } = await supabase.functions.invoke('create-daily-room', {
+        body: { partnerId: conv.id.toString(), callType: type.toLowerCase() },
+      });
+      if (error) throw error;
+      if (data?.url) {
+        setActiveCall({ url: data.url, isAudioOnly: type.toLowerCase() === 'audio' });
+      }
+    } catch (err: any) {
+      alert(`Failed to start call: ${err.message}`);
+    }
   };
 
   const handleBackgroundUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
