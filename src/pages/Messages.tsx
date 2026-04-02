@@ -37,6 +37,8 @@ const Messages = () => {
   const [chatPartner, setChatPartner] = useState<any>(null);
   const [search, setSearch] = useState("");
   const [isPartnerTyping, setIsPartnerTyping] = useState(false);
+  const [showNewConversation, setShowNewConversation] = useState(false);
+  const [activeCall, setActiveCall] = useState<{ url: string; isAudioOnly: boolean } | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const typingTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
