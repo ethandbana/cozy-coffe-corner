@@ -1,0 +1,10 @@
+# Shared Workspace Configuration for Lovable
+
+# Links both Lovable accounts to sync from the same repository
+accounts:
+  - name: Account1
+    repository: ethandbana/cozy-coffe-corner
+    sync: true
+  - name: Account2
+    repository: ethandbana/cozy-coffe-corner
+    sync: true
