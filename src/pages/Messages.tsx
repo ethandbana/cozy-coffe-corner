@@ -1,5 +1,5 @@
 import Layout from "@/components/Layout";
-import { Search } from "lucide-react";
+import { Search, PenSquare } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useState, useEffect, useRef, useMemo, useCallback } from "react";
@@ -13,6 +13,8 @@ import ChatBubble from "@/components/chat/ChatBubble";
 import ChatInput from "@/components/chat/ChatInput";
 import ConversationItem from "@/components/chat/ConversationItem";
 import TypingIndicator from "@/components/chat/TypingIndicator";
+import NewConversationModal from "@/components/NewConversationModal";
+import { VideoCall } from "@/components/VideoCall";
 
 interface Conversation {
   userId: string;
