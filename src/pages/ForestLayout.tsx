@@ -869,12 +869,12 @@ const ForestLayout: React.FC = () => {
               Cancel
             </button>
             <button
-              onClick={() => {
+              onClick={async () => {
+                await supabase.from('books').update({ description: newCaption }).eq('id', editingPost.id);
                 setPosts(posts.map(post => 
                   post.id === editingPost.id ? { ...post, caption: newCaption } : post
                 ));
                 setEditingPost(null);
-                alert('Post updated!');
               }}
               style={{
                 flex: 1,
