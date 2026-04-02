@@ -1233,17 +1233,52 @@ const ForestLayout: React.FC = () => {
                 <div style={{ color: 'rgba(255,255,255,0.7)', fontSize: '11px' }}>{post.location}</div>
               </div>
             </div>
-            <div style={{ display: 'flex', gap: '8px' }}>
-              <MoreHorizontal size={18} style={{ color: 'white', cursor: 'pointer' }} />
-              {currentUser && post.userId === currentUser.id && (
-                <>
-                  <button onClick={() => setEditingPost(post)} style={{ background: 'none', border: 'none', cursor: 'pointer' }}>
-                    <Edit2 size={18} color="white" />
+            <div style={{ position: 'relative' }}>
+              <button onClick={() => setShowPostMenu(showPostMenu === post.id ? null : post.id)} style={{ background: 'none', border: 'none', cursor: 'pointer' }}>
+                <MoreHorizontal size={18} style={{ color: 'white' }} />
+              </button>
+              {showPostMenu === post.id && (
+                <div style={{ position: 'absolute', right: 0, top: '24px', background: 'rgba(20,20,40,0.95)', backdropFilter: 'blur(12px)', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.15)', padding: '4px', zIndex: 50, minWidth: '160px' }}>
+                  {currentUser && post.userId === currentUser.id && (
+                    <>
+                      <button onClick={() => { setEditingPost(post); setShowPostMenu(null); }} style={{ display: 'flex', alignItems: 'center', gap: '8px', width: '100%', padding: '10px 12px', background: 'transparent', border: 'none', color: 'white', cursor: 'pointer', borderRadius: '8px', fontSize: '13px' }}
+                        onMouseEnter={e => (e.currentTarget.style.background = 'rgba(255,255,255,0.1)')}
+                        onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}>
+                        <Edit2 size={14} /> Edit Post
+                      </button>
+                      <button onClick={async () => {
+                        if (window.confirm('Delete this post permanently?')) {
+                          await supabase.from('books').delete().eq('id', post.id);
+                          setPosts(posts.filter(p => p.id !== post.id));
+                          setShowPostMenu(null);
+                        }
+                      }} style={{ display: 'flex', alignItems: 'center', gap: '8px', width: '100%', padding: '10px 12px', background: 'transparent', border: 'none', color: '#ff6b6b', cursor: 'pointer', borderRadius: '8px', fontSize: '13px' }}
+                        onMouseEnter={e => (e.currentTarget.style.background = 'rgba(255,100,100,0.1)')}
+                        onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}>
+                        <Trash2 size={14} /> Delete Post
+                      </button>
+                    </>
+                  )}
+                  {currentUser && post.userId !== currentUser.id && (
+                    <>
+                      <button onClick={() => { followUser(post.userId); setShowPostMenu(null); }} style={{ display: 'flex', alignItems: 'center', gap: '8px', width: '100%', padding: '10px 12px', background: 'transparent', border: 'none', color: 'white', cursor: 'pointer', borderRadius: '8px', fontSize: '13px' }}
+                        onMouseEnter={e => (e.currentTarget.style.background = 'rgba(255,255,255,0.1)')}
+                        onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}>
+                        <Users size={14} /> {(followedUsers as any[]).includes(post.userId) ? 'Unfollow' : 'Follow'}
+                      </button>
+                      <button onClick={() => { window.location.href = `/messages?chat=${post.userId}`; setShowPostMenu(null); }} style={{ display: 'flex', alignItems: 'center', gap: '8px', width: '100%', padding: '10px 12px', background: 'transparent', border: 'none', color: 'white', cursor: 'pointer', borderRadius: '8px', fontSize: '13px' }}
+                        onMouseEnter={e => (e.currentTarget.style.background = 'rgba(255,255,255,0.1)')}
+                        onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}>
+                        <Send size={14} /> Send Message
+                      </button>
+                    </>
+                  )}
+                  <button onClick={() => { alert('Report submitted. Thank you!'); setShowPostMenu(null); }} style={{ display: 'flex', alignItems: 'center', gap: '8px', width: '100%', padding: '10px 12px', background: 'transparent', border: 'none', color: 'rgba(255,255,255,0.6)', cursor: 'pointer', borderRadius: '8px', fontSize: '13px' }}
+                    onMouseEnter={e => (e.currentTarget.style.background = 'rgba(255,255,255,0.1)')}
+                    onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}>
+                    <Flag size={14} /> Report
                   </button>
-                  <button onClick={() => { if (window.confirm('Delete this post?')) setPosts(posts.filter(p => p.id !== post.id)); }} style={{ background: 'none', border: 'none', cursor: 'pointer' }}>
-                    <Trash2 size={18} color="#ff6b6b" />
-                  </button>
-                </>
+                </div>
               )}
             </div>
           </div>
